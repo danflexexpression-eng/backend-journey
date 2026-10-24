@@ -243,13 +243,67 @@ LIMIT 5;
 
 --day 6: from memory
 
+SELECT COUNT(*) FROM customers
+WHERE email IS NOT NULL;
 
+SELECT state,COUNT(*) AS total
+FROM customers 
+GROUP BY state
+HAVING COUNT(*)>=2
+ORDER BY total DESC;
 
+SELECT category,
+MAX(price) AS max_price, 
+MIN(price) AS min_price, 
+ROUND(AVG(price),2) AS average_price
+FROM products 
+GROUP BY category
+ORDER BY category ASC;
 
+SELECT category,
+SUM(stock) AS total
+FROM products
+GROUP BY category
+ORDER BY total DESC
+LIMIT 3;
 
+BEGIN;
+SELECT * FROM customers_clone;
+UPDATE customers_clone SET city = 'Igboru' 
+WHERE id = 22 AND state = 'Anambra';
+SELECT * FROM customers_clone
+WHERE id = 22;
+ROLLBACK;
 
+-=day 7: another trial sesssion
 
+SELECT COUNT(*) AS total_customers_phone FROM customers
+WHERE phone IS NOT NULL;
 
+SELECT state,COUNT(city) AS total
+FROM customers 
+GROUP BY state
+HAVING COUNT(city) >= 3
+ORDER BY total DESC;
+
+SELECT city,COUNT(*) AS total
+FROM customers 
+GROUP BY city
+HAVING COUNT(*) >= 3
+ORDER BY total DESC;
+
+SELECT category,SUM(stock) AS stock_sum,ROUND(AVG(price),2) AS average_price
+FROM products pr
+GROUP BY category
+HAVING SUM(stock) > 50
+ORDER BY average_price DESC;
+
+BEGIN;
+SELECT * FROM customers_clone;
+DELETE FROM customers_clone WHERE state = 'Lagos';
+SELECT COUNT(*) FROM customers_clone;
+ROLLBACK;
+SELECT COUNT(*) FROM customers_clone;
 
 
 
