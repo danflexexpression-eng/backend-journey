@@ -1,0 +1,46 @@
+WEEK 2 NOTES: FILTERING AND SORTING
+====================================
+
+THE BIG IDEA
+- Filtering chooses WHICH rows you see.
+- Sorting chooses the ORDER the rows appear in. It never removes rows.
+- Limiting and DISTINCT control HOW MUCH you see.
+- Clause order: SELECT, FROM, WHERE, ORDER BY, LIMIT.
+
+DAY 1: WHERE
+- WHERE keeps only the rows that match a condition.
+- Comparisons: = , <> (not equal), > , < , >= , <=
+- Text goes in single quotes. Numbers do not.
+
+DAY 2: COMBINING CONDITIONS
+- AND: both conditions must be true. It narrows the results.
+- OR: at least one condition must be true. It widens the results.
+- NOT: reverses a condition.
+- Brackets matter: AND is evaluated before OR. Without brackets, a query that mixes them can return different rows than intended. Always use brackets when mixing AND with OR.
+- IN checks against a list of values. BETWEEN checks a range, and includes both ends.
+
+DAY 3: PATTERNS AND NULL
+- LIKE matches text patterns. % means any number of characters. _ means exactly one character.
+- ILIKE works like LIKE but ignores upper and lower case, associated to (PostgreSQL only).
+- IS NULL finds rows with no value. IS NOT NULL finds rows with a value.
+- = NULL never works, because NULL means unknown, not a value. A comparison with unknown is never true, so we must write IS NULL.
+
+DAY 4: SORTING AND LIMITING
+- ORDER BY sorts results. ASC is smallest first (default). DESC is largest first.
+- Sorting by several columns: the second column breaks ties in the first.
+- LIMIT returns only the first N rows.
+- OFFSET skips the first N rows.
+- LIMIT with OFFSET gives pages: LIMIT 10 OFFSET 0 is page 1, LIMIT 10 OFFSET 10 is page 2, LIMIT 10 OFFSET 20 is page 3.
+- DISTINCT removes duplicate values. It is the only one of these that handles duplicates.
+
+DAY 5: PRACTICE ON PGEXERCISES.COM
+- Completed the Basic section.
+- The Joins and Subqueries section belongs to Week 5.
+- Hardest part for me: (not too difficult, i so new concept which i can adapt too, i was also introduced to CASE operation, looking forward to more challenges)
+
+DAY 6: REVIEW
+- Filtering decides which rows pass. Sorting arranges what is left. LIMIT cuts it to size.
+- Example: the 3 most expensive food products means filter by category, sort by price descending, keep 3.
+
+DAY 7: MINI TEST
+- Wrote three queries from memory (Lagos customers with names starting with C, products between 5000 and 20000 with stock above 50, the 5 newest customers) and all were correct.

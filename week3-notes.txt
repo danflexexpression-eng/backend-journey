@@ -1,0 +1,48 @@
+WEEK 3 NOTES: AGGREGATES, GROUPING AND CHANGING DATA
+=====================================================
+
+DAY 1: AGGREGATE FUNCTIONS
+- An aggregate function takes many rows and returns one answer.
+- COUNT counts rows. SUM adds numbers. AVG gives the average. MIN and MAX give the smallest and largest.
+- COUNT(*) counts all rows (or all rows that match the WHERE).
+- COUNT(column) counts only the rows where that column is not NULL. This is why COUNT(*) and COUNT(email) can give different numbers.
+- ROUND(AVG(price), 2) rounds an average to 2 decimals.
+- "Total stock" needs SUM(stock). COUNT(*) only tells you how many products match.
+- A subquery such as price = (SELECT MAX(price) ...) must use the same filter inside it as the outer query, or it can return no rows.
+
+DAY 2: GROUP BY
+- GROUP BY splits rows into groups, then the aggregate runs once per group.
+- Rule: every column in SELECT that is not inside an aggregate must also be in GROUP BY, and nothing else belongs there.
+- This fails: SELECT state, city, COUNT(*) FROM customers GROUP BY state; because city is neither grouped nor aggregated, so PostgreSQL does not know which city to show for each state.
+- Grouping by a column that is different for every row (such as phone or email) makes every group hold one row, which gives useless results.
+
+DAY 3: HAVING
+- WHERE filters rows BEFORE grouping.
+- HAVING filters groups AFTER the aggregate is calculated.
+- HAVING must test an aggregate (COUNT, SUM, AVG) or a grouped column. It cannot test a plain column like price.
+- Clause order: FROM, WHERE, GROUP BY, HAVING, ORDER BY, LIMIT.
+- Example: WHERE gender = 'F' removes rows, GROUP BY state groups what is left, HAVING COUNT(*) >= 2 keeps only states with at least 2.
+
+DAY 3: UPDATE AND DELETE
+- UPDATE table SET column = value WHERE condition; changes matching rows.
+- DELETE FROM table WHERE condition; removes matching rows.
+- Without WHERE, UPDATE changes every row and DELETE removes every row. The table structure stays, only the rows go. DROP TABLE removes the table itself.
+- Safe habit: run a SELECT with the same WHERE first, check the rows, then change it to UPDATE or DELETE.
+- Practice on clone or practice tables, never on the real table first.
+- Target one row with its id (WHERE id = 63) so only that row can change.
+- My lesson: I once ran UPDATE ... WHERE state = 'Lagos' on the real table and every Lagos customer got the same city. A backup file and the SELECT-first habit protect against this.
+
+TRANSACTIONS
+- BEGIN starts a transaction, a group of commands treated as one unit. Nothing is permanent until COMMIT.
+- ROLLBACK cancels ALL changes made since BEGIN. It is an undo for the whole transaction, not just the last command.
+- COMMIT makes the changes permanent.
+- Run the whole block together (highlight all the lines and press F5). Run line by line, pgAdmin may commit each command on its own, and ROLLBACK then has nothing to undo.
+- Pattern: BEGIN; then the UPDATE; then a SELECT to check; then ROLLBACK (or COMMIT when satisfied).
+
+DAY 4 AND 5: PRACTICE AND REVIEW
+- Wrote queries combining WHERE, GROUP BY, HAVING, ORDER BY and LIMIT.
+- Fixed two errors: grouping by stock as well as category gave many rows instead of one total per category, and grouping by phone and email gave groups of one row each.
+- HAVING COUNT(*) >= 1 filters nothing, because every group has at least one row.
+
+DAY 6: MINI TEST
+- Queries written from memory: totals with COUNT, grouped counts with HAVING, SUM and AVG per category, and a BEGIN, DELETE, ROLLBACK test on customers_practice.

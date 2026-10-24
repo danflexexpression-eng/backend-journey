@@ -1,0 +1,49 @@
+WEEK 1 NOTES: DATABASES AND SQL BASICS
+=======================================
+
+DAY 1: KEY TERMS
+- Database: a container that holds your tables and the data in them.
+- Table: a grid of data, like a spreadsheet (example: customers).
+- Row: one record in a table (example: one customer).
+- Column: one kind of information stored for every row (example: email).
+
+DAY 2: DATA TYPES AND CREATING A TABLE
+- INTEGER: whole numbers.
+- VARCHAR(n): text up to n characters.
+- NUMERIC(10,2): decimals and money (10 digits in total, 2 after the point).
+- DATE: a calendar date.
+- BOOLEAN: true or false.
+- TIMESTAMP: date and time.
+- CREATE TABLE defines a table's columns and their types.
+- SERIAL PRIMARY KEY: a unique id that numbers itself.
+- NOT NULL: the column cannot be left empty.
+- DEFAULT: the value used when none is given (example: DEFAULT NOW()).
+
+DAY 3: INSERTING DATA
+- INSERT INTO table (columns) VALUES (values); adds a row.
+- Several rows can be added in one command by separating them with commas.
+- NULL means "no value" or "unknown". It is not zero and not an empty text.
+
+DAY 4: READING DATA
+- SELECT * returns every column. Selecting specific columns returns only those, which is cleaner and faster.
+- AS gives a column a temporary name (an alias) in the output.
+- Text can be joined with || or CONCAT(first_name, ' ', last_name).
+
+DAY 5: PRACTICE
+- Created a second table, products (name, category, price, stock).
+- Wrote queries on both tables and saved them in week1.sql.
+
+DAY 6: PSQL AND REVIEW
+- psql is the command-line tool for PostgreSQL.
+- \dt lists the tables in the database.
+- \d customers shows the structure of the customers table (columns, types, not null, defaults, primary key).
+- \q quits psql.
+- Meta-commands start with a backslash and need no semicolon. SQL commands must end with a semicolon.
+- A database stores data in tables. SELECT asks for data without changing it.
+- PRIMARY KEY makes each row unique and identifiable. NOT NULL forces a value to be given.
+
+DAY 7: SAVING WORK
+- I push my SQL files and notes to GitHub, not the live database.
+- The database is saved by exporting a backup (Plain format .sql file).
+- Commands: git add . then git commit -m "message" then git push.
+- Ctrl+S saves over the same file, so open the existing file first and add new commands at the bottom.
