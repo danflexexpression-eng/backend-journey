@@ -1,0 +1,61 @@
+WEEK 4 NOTES: KEYS AND CONSTRAINTS
+
+DAY 1
+PRIMARY KEY identifies each row. It cannot be NULL and cannot repeat. A table has one.
+UNIQUE blocks duplicate values but allows NULL, including several NULLs, because NULL means unknown.
+NOT NULL forces a value to be given.
+DEFAULT is the value used when the column is left out of an INSERT.
+The last two staff inserts worked because their staff codes were unique and the email was left out, so it became NULL. UNIQUE allows several NULLs.
+
+DAY 2
+CHECK makes the database reject any value that fails a condition: a list (IN), a range (price >= 0), or a format (email LIKE '%@%').
+A NULL never fails a CHECK, so use NOT NULL as well when a value is required.
+Naming a constraint (staff_email_format) makes error messages clearer.
+ALTER TABLE changes an existing table without losing data (ADD COLUMN, ADD CONSTRAINT).
+Java validates in the application layer. CHECK validates in the database layer. Other tools such as pgAdmin or scripts skip Java, so the database must enforce its own rules.
+CHECK does not prevent SQL injection. Parameterized queries (PreparedStatement) do.
+SERIAL skips a number when an insert fails, so ids can have gaps.
+
+DAY 3
+A FOREIGN KEY is a column that points to the primary key of another table. It stops references to rows that do not exist.
+One-to-many: one parent row has many child rows, but each child belongs to one parent (one customer, many invoices).
+The foreign key lives on the "many" side (invoices.customer_id points to customers.id).
+Inserting a customer_id that does not exist fails (invoices_customer_id_fkey). A NOT NULL foreign key also rejects NULL.
+A parent row cannot be deleted while child rows still reference it. This prevents orphan rows. Remove or reassign the children first.
+BEGIN, DELETE and ROLLBACK must be highlighted and run together, or the transaction stays open.
+
+DAY 4
+Many-to-many: one invoice has many products, and one product appears on many invoices.
+A join table (invoice_items) models many-to-many. It holds one foreign key to each side. A single foreign key cannot do it, because one column holds one value per row.
+One-to-many (customer to invoices) needs no join table, only a foreign key on the many side.
+JOIN is the query used to read tables together. A join table is a table that links two others.
+A composite primary key is one primary key made of two columns. (invoice_id, product_id) stops the same product appearing twice on one invoice.
+Customer is reachable through the invoice, so invoice_items does not store customer_id.
+unit_price is stored on the item to freeze the price at the time of sale, because product prices change.
+Constraint names seen: invoice_items_pkey, invoice_items_product_id_fkey, invoice_items_quantity_check.
+
+DAY 5
+One invoice has many payments, and each payment belongs to one invoice. The foreign key payments.invoice_id sits on the many side.
+payments rules: amount > 0 (CHECK), method IN ('cash','transfer','card') (CHECK), invoice_id NOT NULL and a foreign key.
+Constraint names seen: payments_invoice_id_fkey, payments_amount_check, payments_method_check.
+SQL state codes: 23503 foreign key, 23514 check, 23502 not null, 23505 unique or primary key.
+In an ER diagram, the crow's foot sits at the many side (payment), and the exactly-one marker sits at the invoice side.
+
+DAY 6
+PRIMARY KEY identifies each row, cannot be NULL, cannot repeat. A table has one.
+UNIQUE cannot repeat but allows NULL unless NOT NULL is added. A table can have several.
+A FOREIGN KEY is a column that points to the primary key of another table. It sits on the many side.
+One-to-many: one customer has many invoices, and each invoice belongs to one customer.
+Many-to-many: students and courses. It needs a join table with two foreign keys.
+A composite primary key is one primary key made of two columns. The pair must be unique together.
+CHECK sets a condition that must be true (a range, a list, a format).
+Tables built from memory: supplier, deliveries, supplier_products.
+
+DAY 7
+Built a school schema from memory: departments, lecturers, students, courses, enrollments.
+departments to lecturers is one-to-many (foreign key lecturers.department_id, NOT NULL).
+lecturers to courses is one-to-many (courses.lecturer_id, nullable).
+students and courses is many-to-many through enrollments, with a composite primary key (student_id, course_id).
+A nullable CHECK column such as grade accepts NULL, because NULL never fails a CHECK.
+A foreign key can be nullable (course with no lecturer yet) or NOT NULL (lecturer must have a department).
+Error tests: duplicate name, missing required value, CHECK violation, foreign key violation, duplicate composite key.
