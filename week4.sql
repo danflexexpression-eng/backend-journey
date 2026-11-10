@@ -314,7 +314,6 @@ INSERT INTO students(full_name,email,phone)VALUES
 ('Isoken Nwabunka','nwabunka@gmail.com','0766692681');
 SELECT * FROM students;
 
-
 CREATE TABLE courses(
 id SERIAL PRIMARY KEY,
 course_code VARCHAR(10) UNIQUE NOT NULL,
@@ -350,7 +349,14 @@ INSERT INTO enrollments(student_id,course_id,grade) VALUES
 (2,1,NULL),(2,2,NULL),(2,3,NULL),(2,4,NULL),(2,5,NULL),(2,6,NULL);
 SELECT * FROM enrollments;
 
-
+CREATE TABLE assign(
+student_id INT NOT NULL REFERENCES students(id),
+lecturer_id INT NOT NULL REFERENCES lecturers(id),
+PRIMARY KEY(student_id,lecturer_id)
+);
+INSERT INTO assign(student_id,lecturer_id) VALUES
+(1,1),(1,2),(1,3),(1,4),(1,5),(2,4),(1,6),(2,7),(3,4),(5,6),(3,3),(4,4);
+SELECT * FROM assign;
 
 --error check
 INSERT INTO departments(name) VALUES

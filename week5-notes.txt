@@ -1,0 +1,69 @@
+WEEK 5 NOTES: JOINS AND SUBQUERIES
+===================================
+
+DAY 1: INNER JOIN
+A JOIN reads rows from two tables together by matching a foreign key to a primary key.
+INNER JOIN keeps only rows that have a match on both sides. Unmatched rows are dropped.
+ON states the matching rule (d.id = l.department_id). WHERE filters the rows afterward.
+A NULL foreign key never matches, so those rows disappear from an INNER JOIN. Courses with no lecturer made the joined count smaller than the course count.
+Aliases (l, d) shorten table names. A column in both tables (such as id) must be written with its alias, or PostgreSQL reports it as ambiguous.
+Each extra JOIN adds one more link in the chain (courses to lecturers to departments).
+A many-to-many link is read back by joining through the join table (students, enrollments, courses).
+When sorting by a column that has ties, add a second ORDER BY column so the order is predictable.
+
+DAY 2: LEFT, RIGHT AND FULL JOIN
+LEFT JOIN keeps every row from the left table (the one after FROM), plus matches from the right. Where there is no match, the right-side columns are NULL.
+RIGHT JOIN is the mirror image. Most people write LEFT JOIN and swap the table order instead.
+FULL JOIN keeps every row from both tables.
+LEFT JOIN plus WHERE right_table.key IS NULL finds rows with no match (courses nobody is enrolled in, customers with no invoices, students with no enrollments).
+In that WHERE, test the join key of the right table, because it can never be NULL when a match exists.
+Check the result with arithmetic: all rows minus rows that have a match should equal the rows returned.
+
+DAY 3: JOINS WITH AGGREGATES
+Join first, then group: GROUP BY runs on the joined rows.
+After a LEFT JOIN, COUNT(*) counts the unmatched row as 1. COUNT(right_table.column) skips NULL, so it gives 0 for no matches. Count a right-table column.
+Group only by the column you want one result row per. Grouping by a unique column such as p.id makes every row its own group, so nothing is combined.
+COALESCE(value, fallback) returns the first value that is not NULL. COALESCE(SUM(p.amount), 0) turns NULL into 0, because arithmetic with NULL gives NULL.
+Do not join a table you never use in the query.
+Check results with arithmetic (the group totals should add up to the overall total).
+
+DAY 4: SUBQUERIES AND CTEs
+A subquery is a query inside another query, in brackets.
+A subquery that returns one value can be compared with > or =, for example price > (SELECT AVG(price) FROM products).
+A subquery that returns a list works with IN.
+EXISTS asks whether at least one matching row exists. NOT EXISTS finds rows with no match.
+NOT IN returns no rows if the list contains even one NULL, because x <> NULL is unknown, never true. Use NOT EXISTS instead.
+A CTE (WITH name AS (...)) gives a subquery a name, so the main query reads like steps.
+Rows with no match can be found three ways: LEFT JOIN with IS NULL, NOT EXISTS, or NOT IN (avoid it when NULLs are possible).
+Check results with arithmetic: 66 customers minus 4 with invoices gave 62 without.
+Tables are easy to swap: a payment cannot exist without an invoice, so "payments with no invoice" is always empty.
+
+DAY 5: SELF JOIN AND PRACTICE
+A self join joins a table to itself. It models rows that point to other rows of the same table, such as an employee and their manager (employees.manager_id points to employees.id).
+It needs two different aliases for the same table (e for the employee, m for the manager), so PostgreSQL can tell the two copies apart.
+Use LEFT JOIN when some rows have no partner, such as a manager with no manager (NULL).
+Count direct reports with COUNT(e.id) after a LEFT JOIN, grouped by the manager.
+Start a query from the table whose rows you want to keep. To find students with no assignment, start from students, not from the assign table.
+A LEFT JOIN does nothing if the starting table already has a match on every row.
+HAVING COUNT(x) > 0 filters nothing, because every group has at least one row.
+LIMIT with ORDER BY name gives the first rows alphabetically. To get the top rows by amount, sort by the amount.
+Name columns honestly: a column called total_stock should be a SUM, not one row's value.
+Grouping needs an aggregate. Without one, GROUP BY only removes duplicates.
+
+DAY 6: REVIEW
+INNER JOIN keeps only rows that match on both sides. LEFT JOIN keeps every row from the left table and fills NULL where there is no match.
+LEFT JOIN plus WHERE right_table.key IS NULL finds rows with no match. Start from the table whose rows you want to inspect.
+Starting from enrollments can never find students who are not enrolled, because they have no row there. Start from students.
+COUNT(*) counts the unmatched NULL row as 1 after a LEFT JOIN. COUNT(right_table.column) skips NULL and gives 0.
+Use a subquery for a single value or a list, a CTE to name a step so the query reads clearly, and EXISTS to test whether a match exists.
+NOT IN returns no rows if the list contains a NULL. Use NOT EXISTS instead.
+To compare each customer with the average customer, total per customer first, then compare. Comparing invoice rows answers a different question.
+Balance = total minus COALESCE(SUM(payments), 0), using a LEFT JOIN so unpaid invoices still appear.
+
+DAY 7: MINI TEST
+Start a query from the table whose rows you want to keep, then LEFT JOIN.
+Count a right-table column after a LEFT JOIN, so rows with no match give 0.
+Using the joined total in SUM() double counts when an invoice has several payments. Use i.total once, and put it in GROUP BY.
+HAVING filters on an aggregate, such as a balance built from SUM.
+COMMIT makes a test permanent. Use ROLLBACK for tests, and COMMIT only for changes to keep. Unique names make a repeated test insert fail.
+In SQL, comments start with --. The // symbol causes a syntax error.
