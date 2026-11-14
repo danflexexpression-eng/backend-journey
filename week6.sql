@@ -388,7 +388,7 @@ LEFT JOIN (SELECT invoice_id, SUM(amount) AS paid
            FROM payments_shop WHERE status = 'complete' GROUP BY invoice_id) pa ON pa.invoice_id = i.id
 ORDER BY i.invoice_number;
 
---save total as a view
+--save invoive_balance as a view
 CREATE VIEW invoice_balances AS
 SELECT i.id AS invoice_id,
        i.invoice_number,
@@ -468,7 +468,119 @@ ORDER BY table_schema, table_name;
 SELECT table_name FROM information_schema.tables
 WHERE table_schema = 'library' ORDER BY table_name;
 
-2 authors, then 3 members.
-4 books, with 13-digit codes such as 9780000000001, each pointing at an author id.
-3 loans, each pointing at a member id.
-5 loan items, each with a real loan_no and isbn.
+--2 authors
+INSERT INTO authors(first_name,last_name,country) VALUES
+('Daniel','Okechukwu','Nigeria'),
+('Garba','Aliyu','Zambia');
+SELECT * FROM authors;
+
+--3 members
+INSERT INTO members(first_name,last_name,phone) VALUES
+('Chisom','Nwogu','08025567681'),
+('Divine','Ekeke','08106755617'),
+('Tolulope','Ajaguna','07053393811');
+SELECT * FROM members;
+
+--4 books
+INSERT INTO books(isbn,title,author_id) VALUES
+('9780000000001','Into the sun',1),
+('9780000000002','Shes Mine',1),
+('9880000000001','Rich Poor Dad',2),
+('9880000000002','Under the Yellow Sun',2);
+SELECT * FROM books;
+
+--3 loans
+INSERT INTO loans(member_id) VALUES
+(1),
+(2),
+(3);
+SELECT * FROM loans;
+
+--5 loan items
+INSERT INTO loan_items(loan_no,isbn) VALUES
+(1,'9780000000001'),
+(1,'9780000000002'),
+(2,'9780000000002'),
+(2,'9880000000002'),
+(3,'9780000000002');
+SELECT * FROM loan_items;
+
+SET search_path TO library;
+SELECT (SELECT COUNT(*) FROM authors) AS authors,
+       (SELECT COUNT(*) FROM members) AS members,
+       (SELECT COUNT(*) FROM books) AS books,
+       (SELECT COUNT(*) FROM loans) AS loans,
+       (SELECT COUNT(*) FROM loan_items) AS loan_items;
+
+--testing anomalies
+
+--update and delete anomalies
+SET search_path TO library;
+BEGIN;
+UPDATE members SET phone = '08000000000' WHERE id = 1;
+DELETE FROM loan_items WHERE loan_no = 1;
+DELETE FROM loans WHERE loan_no = 1;
+SELECT * FROM members ORDER BY id;
+ROLLBACK;
+
+--insert anomalies
+SET search_path TO library;
+BEGIN;
+INSERT INTO authors (first_name, last_name, country) VALUES ('Test', 'Author', 'Nigeria');
+SELECT a.id, a.last_name, COUNT(b.isbn) AS books
+FROM authors a
+LEFT JOIN books b ON b.author_id = a.id
+GROUP BY a.id, a.last_name
+ORDER BY a.id;
+ROLLBACK;
+
+--Day 7: Mini test and commit
+/*Every invoice with its customer’s full name, 
+the staff member’s full name, and its status text*/
+SELECT 	i.id AS invoice_id, i.invoice_number,
+		CONCAT(c.first_name,' ',c.last_name) AS customer_name,
+		CONCAT(s.first_name,' ',s.last_name) AS staff_name, iss.status
+FROM invoices_shop i 
+LEFT JOIN customers_shop c
+ON i.customer_id = c.id
+LEFT JOIN staff_shop s
+ON i.staff_id = s.id
+LEFT JOIN invoice_status iss
+ON iss.id = i.invoice_status_id
+ORDER BY i.id;
+
+/*Every product with its category name, including products with no sales,
+and the number of units sold*/
+SELECT 	p.id AS product_id,p.product_code,p.name AS product_name,
+		pc.id AS category_id,pc.name AS category, COALESCE(SUM(ii.quantity ),0) AS units_sold
+FROM products_shop p
+LEFT JOIN product_categories pc
+ON p.category_id = pc.id
+LEFT JOIN invoice_items_shop ii
+ON ii.product_id = p.id
+GROUP BY p.id,p.product_code,pc.id,pc.name
+ORDER BY p.id
+
+--Customers with no invoices. Use NOT EXISTS.
+SELECT c.id AS customer_id, c.customer_code,CONCAT(c.first_name,' ',c.last_name) AS customer_name
+FROM customers_shop c
+WHERE NOT EXISTS (SELECT 1 FROM invoices_shop i WHERE i.customer_id = c.id)
+ORDER BY c.id;
+
+--The balance of every invoice, using your invoice_balances view, showing only balances above 0.
+SELECT * FROM invoice_balances WHERE balance > 0 ORDER BY invoice_number;
+
+/*Total spent per customer, with the customer’s full name, 
+sorted from highest to lowest. Add up the items first, then join, so nothing is counted twice.*/
+SELECT c.id AS customer_id,
+       CONCAT(c.first_name, ' ', c.last_name) AS customer_name,
+       COUNT(i.id) AS invoices,
+       SUM(it.total) AS total_billed
+FROM customers_shop c
+JOIN invoices_shop i 
+ON i.customer_id = c.id
+JOIN (SELECT invoice_id, SUM(quantity * sales_price) AS total
+      FROM invoice_items_shop GROUP BY invoice_id) it 
+	  ON it.invoice_id = i.id
+GROUP BY c.id, c.first_name, c.last_name
+ORDER BY total_billed DESC;
