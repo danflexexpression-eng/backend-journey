@@ -1,0 +1,83 @@
+WEEK 6 NOTES: SCHEMA DESIGN AND NORMALIZATION
+==============================================
+
+DAY 1: ANOMALIES AND 1NF
+A badly designed table repeats facts on many rows and packs several values into one cell. This causes three anomalies.
+Update anomaly: one fact is stored on many rows. Changing it on one row leaves the others different (Amina had two phone numbers).
+Insert anomaly: one fact cannot be stored without another. A customer could only be added through a fake, empty invoice row.
+Delete anomaly: deleting one thing destroys another fact. Deleting Tunde's only invoice erased Tunde.
+1NF (first normal form): every cell holds one single value, no lists or repeating groups, and every row has a primary key.
+The products column held a list, so it broke 1NF. A list in one cell cannot be counted, grouped, or summed.
+The fix for all of these: store each fact once, in its own table, and link tables with keys.
+A ghost row (an invoice with no content) is counted by COUNT(*), so reports become wrong.
+
+DAY 2: 1NF TO 2NF
+To reach 1NF, a list in one cell becomes one row per item. sales_flat became sales_1nf with primary key (invoice_no, product_name).
+A partial dependency is a non-key column that depends on only part of a composite primary key.
+In sales_1nf, invoice_date, customer_name, customer_phone and customer_city depend on invoice_no only. quantity and unit_price depend on both invoice_no and product_name.
+2NF: the table is in 1NF and every non-key column depends on the whole primary key.
+A table with a single-column primary key is automatically in 2NF once it is in 1NF.
+The fix is to split the table: columns that depend on invoice_no go into invoices_2nf (primary key invoice_no), and the rest stay in invoice_items_2nf with a foreign key to it.
+unit_price is stored on the item line to freeze the price at the time of sale, so it depends on the pair.
+
+DAY 3: 2NF TO 3NF
+A transitive dependency is a non-key column that depends on another non-key column. In invoices_2nf, invoice_no decides customer_name, and customer_name decides customer_phone and customer_city.
+3NF: the table is in 2NF and every non-key column depends directly on the primary key and on nothing else.
+The fix is to move the customer columns into their own table (customers_3nf with its own id) and keep only a foreign key customer_id in invoices_3nf.
+The three tables are now customers_3nf (3 rows), invoices_3nf (4 rows) and invoice_items_3nf (6 rows).
+Update anomaly gone: a phone number is stored once, so one UPDATE fixes every invoice.
+Insert anomaly gone: a customer can be added with no invoice and no ghost row.
+Delete anomaly gone: deleting an invoice does not delete the customer.
+A committed test update left Amina with two phone numbers, and DISTINCT then created two customers. This is the update anomaly in real data. Always ROLLBACK tests.
+Matching customers by name is fragile, because two people can share a name. Give every customer an id from the start.
+Memory line: every non-key column depends on the key, the whole key, and nothing but the key.
+
+DAY 4: FINAL BILLING SCHEMA
+Design on paper first: entities, columns, keys, relationships, then check 3NF, then write SQL.
+10 tables: product_categories, invoice_status, customers_shop, staff_shop, suppliers_shop, products_shop, invoices_shop, invoice_items_shop, payments_shop, supplies_shop.
+Create parents before children, because a foreign key needs its target table to exist.
+Lookup tables (categories, statuses) replace repeated text and block invalid values through a foreign key.
+invoice_items stores sales_price to freeze the price at the time of sale. UNIQUE (invoice_id, product_id) stops the same product twice on one invoice.
+A total is derived data, so it is calculated from the items, not stored.
+supplies is a delivery log, so it has no unique supplier and product pair. A supplier can deliver the same product many times.
+A DEFAULT that breaks its own CHECK (quantity > 0 with DEFAULT 0) is a contradiction. Remove it.
+Typos that stopped the script: a missing comma, a trailing comma, the letter O for zero, TODAY() instead of CURRENT_DATE, // instead of --.
+PostgreSQL names constraints automatically: table_column_check, table_col1_col2_key.
+Joining two child tables (items and payments) multiplies rows and double counts. Add up each child in its own subquery, then join.
+A view (CREATE VIEW) is a stored query read like a table. invoice_balances gives total, paid and balance per invoice.
+A foreign key checks that a status exists, not that it is true. Derive the status, or update it in the same transaction as the payment.
+
+DAY 5: DOCUMENTING THE DESIGN
+Generate the ERD from the real database (right-click the database, Generate ERD) so the diagram matches the tables, then compare it with the paper design.
+The ERD shows keys and types. CHECK, UNIQUE, NOT NULL and defaults are documented in the schema export and the README.
+The tables live in the shop schema. Run SET search_path TO shop; if a table is not found.
+invoices_shop has the most foreign keys (3): customer_id, staff_id and invoice_status_id.
+invoice_items_shop resolves the many-to-many relationship between invoices and products.
+supplies_shop is a delivery log. Each row is one delivery event, so there is no unique supplier and product pair.
+Export the schema (Backup, Plain format, Only schema) so the database can be rebuilt anywhere.
+A README says what the database does, lists the tables, explains the design decisions, and shows how to rebuild it.
+If the ERD export loses the relationship lines, take a screenshot instead.
+
+DAY 6: REVIEW (LIBRARY EXERCISE)
+loan_lines(loan_no, isbn, member_name, member_phone, loan_date, book_title, author_name, author_country) had primary key (loan_no, isbn).
+Partial dependencies broke 2NF: loan_date, member_name and member_phone depend on loan_no only. book_title, author_name and author_country depend on isbn only.
+Transitive dependencies broke 3NF: member_name decides member_phone, and author_name decides author_country.
+The fix is 5 tables: members, authors, books (isbn, author_id), loans (loan_no, member_id) and loan_items (loan_no, isbn) with a composite key.
+loan_items resolves the many-to-many relationship between loans and books, like invoice_items does for invoices and products.
+Real entities such as a member or an author get their own id, because names are not unique.
+Update anomaly gone: a phone is stored once in members, so one UPDATE fixes every loan.
+Delete anomaly gone: deleting a loan leaves the member in members.
+Insert anomaly gone: an author can be added with no books, and a LEFT JOIN shows 0 books.
+A duplicate ISBN stops the books insert, because isbn is the primary key.
+Run SET search_path TO library; in each new Query Tool tab, or the tables are not found.
+A derived value such as a total is calculated, not stored, so it can never disagree with the rows it comes from.
+
+DAY 7: MINI TEST
+When a foreign key is NOT NULL, a match always exists, so JOIN is more honest than LEFT JOIN. Keep LEFT JOIN for cases where a match can be missing.
+PostgreSQL allows selecting other columns of a table while grouping by its primary key, because the key decides them.
+To find rows with no sales, start from the products table and LEFT JOIN to the items.
+To prove a LEFT JOIN works, insert a test row inside BEGIN, run the query, and ROLLBACK.
+Total per customer: add up the items per invoice in a subquery first, then join and group by customer, so nothing is counted twice.
+A query that lists rows is not a query that groups them. Match the number of rows in the result to the question asked.
+Check totals by hand: 110000 + 60000 + 19500 = 189500, and the per-customer totals must add up to the same number.
+Run SET search_path TO shop; at the top of every new Query Tool tab.

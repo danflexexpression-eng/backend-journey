@@ -365,7 +365,7 @@ ON p.invoice_id = i.id
 GROUP BY i.id, i.invoice_number
 ORDER BY i.invoice_number;
 
---DAY6: calculating total and balance
+--calculating total and balance
 
 SELECT 'customers' AS tbl, COUNT(*) AS rows FROM customers_shop
 UNION ALL SELECT 'staff', COUNT(*) FROM staff_shop
@@ -411,3 +411,64 @@ VALUES ('PAY003', 1, 60000.00, 'card', 'complete');
 SELECT * FROM invoice_balances ORDER BY invoice_number;
 ROLLBACK;
 
+--Day 6: Review
+/*Normalize a new table (on paper first). A library records loans in one table. The primary key is (loan_no, isbn):
+
+loan_lines(loan_no, isbn, member_name, member_phone, loan_date,
+           book_title, author_name, author_country)
+
+Answer these:
+Which columns depend on only loan_no? Which depend on only isbn? That is a partial dependency, so which normal form is broken?
+Which column depends on another non-key column? That is a transitive dependency, so which normal form is broken?
+Split the table into 3NF. List each table with its primary key and its foreign keys. Hint: the member and the author are real entities, so give each its own id.
+Check yourself: you should end with 5 tables
+*/
+
+SET search_path TO library;
+
+--table splited na anormalies resolved
+CREATE TABLE authors(
+id SERIAL PRIMARY KEY,
+first_name VARCHAR(30) NOT NULL,
+last_name VARCHAR(30) NOT NULL,
+country VARCHAR(30) NOT NULL
+);
+
+CREATE TABLE members(
+id SERIAL PRIMARY KEY,
+first_name VARCHAR(30) NOT NULL,
+last_name VARCHAR(30) NOT NULL,
+phone VARCHAR(30)
+);
+
+CREATE TABLE books(
+isbn VARCHAR(13) PRIMARY KEY,
+title VARCHAR(150) NOT NULL,
+author_id INT NOT NULL REFERENCES authors(id)
+);
+
+CREATE TABLE loans(
+loan_no SERIAL PRIMARY KEY,
+member_id INT NOT NULL REFERENCES members(id),
+loan_date DATE NOT NULL DEFAULT CURRENT_DATE
+);
+
+CREATE TABLE loan_items(
+loan_no INT NOT NULL REFERENCES loans(loan_no),
+isbn VARCHAR(13) NOT NULL REFERENCES books(isbn),
+PRIMARY KEY (loan_no, isbn)
+);
+
+--checking which schema i am working in
+SELECT table_schema, table_name FROM information_schema.tables
+WHERE table_name IN ('authors','members','books','loans','loan_items')
+ORDER BY table_schema, table_name;
+
+--view the tble in the schema
+SELECT table_name FROM information_schema.tables
+WHERE table_schema = 'library' ORDER BY table_name;
+
+2 authors, then 3 members.
+4 books, with 13-digit codes such as 9780000000001, each pointing at an author id.
+3 loans, each pointing at a member id.
+5 loan items, each with a real loan_no and isbn.
