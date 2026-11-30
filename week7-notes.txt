@@ -1,0 +1,101 @@
+WEEK 7 NOTES: JAVA REFRESHER
+=============================
+
+DAY 1: MAVEN PROJECT AND FIRST CLASS
+Maven is the build tool. pom.xml holds the project name, the Java version (maven.compiler.release 21) and later the dependencies.
+Package names come from a reversed domain (com.example.billing). example.com is reserved for examples. Packages are lowercase.
+Packages organise classes into folders and give each class a unique full name. Separate packages by job: model (data), dao (database access), service (business rules), ui (user interaction).
+A class defines a type. Private fields protect the object's own state (encapsulation). Public getters let any class read the values. No setters means the object cannot change after creation.
+A constructor runs on new and sets the starting values. this.id = id puts the parameter into the field.
+Without toString, println prints ClassName@hash. @Override toString gives a readable text, and @Override makes Java check the method name.
+One class per file, and the file name must match the class name.
+IntelliJ asks to add new files to Git. Adding only stages them. The commit and push happen from PowerShell.
+Do not create a Git repository inside a project that sits in an existing repository.
+Add .idea/, target/, out/ and *.iml to .gitignore. They are personal settings and build output.
+
+DAY 2: EQUALS, HASHCODE, RECORDS AND BIGDECIMAL
+== asks whether two references are the same object. equals asks whether two objects count as the same thing. By default equals behaves like ==.
+Override equals and hashCode together. Equal objects must have equal hash codes. With equals but no hashCode, a HashSet can keep duplicates, because it looks in a bucket chosen by hashCode first.
+For a database entity, equality by id is right, because the id is the row's identity and the other fields can change.
+A record is a short class for carrying data. Java generates the constructor, accessors (name(), not getName()), equals, hashCode and toString. Fields are final, so a record cannot change after creation.
+A record's generated equals compares every field, and its toString prints Product[id=1, name=Rice 50kg, ...].
+A compact constructor (public Product { ... }) validates the values, so an invalid record can never exist.
+Reading a stack trace: the first line is the exception type and message. The first at line that mentions my own code is where it broke. The lines below show who called it.
+Never use double for money. 0.1 + 0.2 gives 0.30000000000000004. Use BigDecimal built from a String, which matches NUMERIC(10,2) in PostgreSQL.
+Compare BigDecimal with compareTo, not equals, because 2.0 and 2.00 are not equal under equals.
+A public class or record must be in a file with exactly the same name (Product goes in Product.java).
+
+DAY 3: INTERFACES AND POLYMORPHISM
+An interface is a contract. It lists the methods an object must have, with no code for how.
+A class that says implements must supply every method of the interface, or the program will not compile. A broken promise is caught before the program runs.
+Polymorphism: one variable type (PaymentMethod) can hold many kinds of objects, and Java runs each object's own version of the method.
+A loop over List<PaymentMethod> never names the concrete classes. A new payment method is one new class plus one entry in the list, and the loop does not change (open/closed principle).
+Keep money scales consistent. BigDecimal.ZERO prints 0, so use new BigDecimal("0.00") to print 0.00.
+An interface says what an object can do. A class says what an object is and how it does things. An interface cannot be instantiated and has no constructor. A class can be instantiated.
+An interface holds mainly abstract methods (it can also have default and static methods since Java 8) and only constants. A concrete class must give every method a body. An abstract class can mix abstract and concrete methods but cannot be instantiated.
+A class can implement many interfaces but extend only one class.
+A service class takes a List of the interface type and stores them in a Map by label, so it finds a method in one step with no if chain.
+A Map lookup beats an if / else if chain: a new method needs no change to the service, the lookup is one step however many methods exist, labels are written once in the class that owns them, and the code is shorter and easier to read.
+An unknown label throws IllegalArgumentException with a clear message. Failing early beats paying the wrong fee.
+Adding mobile money meant one new class and one entry in the list in Main. PaymentService did not change, because the list is passed in through the constructor (constructor injection).
+If two methods share a label, the later one silently replaces the earlier one in the Map.
+The Java list of payment methods and the CHECK constraint on payments_shop.payment_method must agree. A new method needs a new class and a changed constraint.
+Exit code 0 means the program finished normally. Exit code 1 means it ended on an uncaught exception.
+
+DAY 4: COLLECTIONS AND GENERICS
+List keeps order and allows duplicates. Set allows no duplicates and relies on equals and hashCode. Map stores key and value pairs and finds a value fast by its key. Keys are unique.
+Putting a second value under an existing key silently replaces the first. A List kept both Aminas (size 4), the Set kept one (size 3) and the Map kept one (size 3).
+Choose a List when order and duplicates matter, a Set when uniqueness matters, and a Map to look something up by a key (byId, byCode, byEmail).
+map.get(key) returns null when the key is missing. Calling a method on null throws NullPointerException. Check containsKey, or use getOrDefault or Optional.
+List.of(...) creates an immutable list. add or remove throws UnsupportedOperationException. Use new ArrayList<>(List.of(...)) when a changeable copy is needed. Immutable lists are safe to return from a method.
+In a stack trace, skip the java.base lines and read the first line that mentions my own code.
+A repository stores and finds objects. An in-memory one uses a Map now, and a PostgreSQL one replaces it in Week 8, with the same methods.
+Repository<T, ID>: T is a placeholder for the type of item, and ID is a placeholder for the type of its key. Repository<Customer, Integer> replaces them, so findById returns a Customer with no cast. One interface serves every table, and type errors show at compile time.
+A generic type must be an object type, so Integer is used and not int. Java wraps and unwraps automatically (autoboxing).
+save with a Map is insert or update: a second put with the same key replaces the first. In SQL these are two statements (INSERT and UPDATE), so a database save must decide which one to run.
+findAll returns a copy (new ArrayList<>(store.values())). Clearing the copy does not touch the stored data. map.values() is a live view, so clearing it empties the map.
+Return copies or immutable lists from a repository so callers cannot damage the stored data.
+LinkedHashMap keeps insertion order. HashMap does not guarantee any order.
+IntelliJ generates method stubs that compile but do nothing (return null, return an empty list). A program that compiles is not necessarily correct, so run a test to check.
+Rename generated parameters (integer) to meaningful names (id).
+
+DAY 5: EXCEPTIONS
+An exception says an operation failed. It travels up the call stack until something catches it.
+try runs risky code, catch handles one kind of failure, finally always runs, whether or not anything failed. Code after the failing line inside try does not run.
+Built-in examples: ArithmeticException (/ by zero), NumberFormatException (parseInt on "12x"), NullPointerException (calling a method on null).
+A custom exception (ProductNotFoundException extends RuntimeException) names a business failure and carries a clear message.
+A service should throw an exception for a missing item and not return null. null hides the failure and the program crashes later, far from the cause. An exception fails at the source, with a clear message, and cannot be ignored by accident. The service throws, and the caller above it decides how to handle it.
+Handled exception: the program carries on. Unhandled exception: the program stops with exit code 1.
+A checked exception is a subclass of Exception that is not a RuntimeException (IOException, later SQLException). The compiler forces me to handle it with try/catch or declare it with throws, or the program will not compile.
+An unchecked exception is a RuntimeException (NullPointerException, IllegalArgumentException, my own ProductNotFoundException). It compiles without handling and fails at run time. Both kinds are thrown at run time, and the difference is whether the compiler enforces handling.
+Error (OutOfMemoryError) is also unchecked and signals a system failure. It is not meant to be caught.
+throws on a method means: I will not handle this myself, the caller must.
+try-with-resources closes an AutoCloseable (a file, a database connection) automatically when the block ends, even if an error happens. The close runs before the catch block.
+A resource declared in the brackets is visible only inside the try block. It is not visible in catch or finally. Declare other variables before the try if catch needs them. Resources close in reverse order of opening.
+Without try-with-resources, a failure skips the close, and a real database connection would stay open. Enough leaked connections stop the database from accepting new ones.
+
+DAY 6: LAMBDAS AND STREAMS
+A functional interface has exactly one abstract method. A lambda can implement it, and the lambda supplies that one method's body.
+Predicate<T> (test, a yes-or-no test), Function<T,R> (apply, turn one thing into another), Consumer<T> (accept, do something and return nothing), Supplier<T> (get, produce a value) and BinaryOperator<T> (combine two into one) are in java.util.function. Comparator is in java.util.
+A lambda replaces a whole class that implements a one-method interface. p -> p.quantity() > 100 means given p, answer this question. Product::name is shorthand for p -> p.name().
+@FunctionalInterface makes the compiler enforce the one-method rule. PaymentMethod has two abstract methods, so it is not functional.
+multiply is a method of the BigDecimal class (java.math). BigDecimal is immutable, so add, subtract and multiply return a new BigDecimal and never change the original. Keep the result. It has methods and not operators: add, subtract, multiply, divide (needs a scale and rounding mode) and compareTo.
+multiply adds the scales (2 + 2 = 4 decimals). Round money with setScale(2, RoundingMode.HALF_UP).
+A stream is a pipeline: source, then filter (keep the elements that pass a Predicate), map (transform each element into something else with a Function, for example Product to its name), then a final step (toList, count, forEach, reduce).
+map is not the Map collection. forEach does something with each element and returns nothing (a Consumer).
+A stream never changes the original list. It produces a new result.
+reduce(BigDecimal.ZERO, BigDecimal::add) adds up a stream of amounts. Stock value = sum of price * quantity.
+findFirst returns an Optional because the answer may not exist. Use isPresent, orElse or map to handle the empty case instead of risking a NullPointerException.
+groupingBy splits a stream into groups by a key, then a second collector works on each group. The result is a Map from key to result.
+Stream and SQL match: filter before grouping is WHERE, groupingBy is GROUP BY, counting is COUNT(*), reducing with BigDecimal::add is SUM, filtering the entries afterwards is HAVING, sorted is ORDER BY and limit is LIMIT.
+A record can have its own methods (InvoiceLine.lineTotal()). The Java results matched the SQL results from Week 6: 110000.00, 60000.00, 19500.00 and a grand total of 189500.00.
+Cannot resolve symbol means Java cannot find that name at that place: the declaration is missing, below the line that uses it, in another block, or spelled differently, or an import is missing. Put each day's practice in its own method.
+
+DAY 7: MINI TEST
+A service checks in a clear order: validate the input, look up the item, check the business rule, then save.
+A record is immutable, so reducing stock means saving a new Product with the new quantity.
+The service depends on the Repository interface, so the PostgreSQL version can replace the in-memory one without changing the service.
+Read, check, save is three separate steps. Two buyers can pass the check at the same moment. The database fixes it in one statement: UPDATE ... SET quantity = quantity - n WHERE id = x AND quantity >= n.
+An exception message is read by people. Use the product name, not the whole object (a record's toString prints every field).
+Two products saved with the same id means the second silently replaces the first in a Map. When a total looks wrong, count the rows and check the keys first.
+Only one main method starts the program. Each day's practice goes in its own static method inside the class, called from main.

@@ -2,12 +2,53 @@ package com.example.billing.ui;
 import com.example.billing.dao.*;
 import com.example.billing.model.*;
 import com.example.billing.service.*;
-import java.math.BigDecimal;
-import java.util.*;
+import jdk.jshell.execution.StreamingExecutionControl;
 
+import java.math.BigDecimal;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.*;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 public class Main {
         public static void main(String[] args) {
+            List<Product> items = List.of(
+                    new Product(1, "Rice 50kg", new BigDecimal("85000.00"), 40),
+                    new Product(2, "Cooking Oil 5L", new BigDecimal("12500.00"), 120),
+                    new Product(3, "Laptop Bag", new BigDecimal("15000.00"), 25),
+                    new Product(4, "USB Flash Drive 64GB", new BigDecimal("6500.00"), 200),
+                    new Product(5, "Office Chair", new BigDecimal("45000.00"), 15));
+
+            Predicate<Product> expensive = p -> p.price().compareTo(new BigDecimal("20000")) > 0;
+            System.out.println(expensive.test(items.get(0)));
+            System.out.println(expensive.test(items.get(3)));
+
+            Discount tenPercent = price -> price.multiply(new BigDecimal("0.90"));
+            System.out.println("Discount: " + tenPercent.apply(new BigDecimal("1000.00")));
+
+            List<String> names = items.stream()
+                    .filter(p -> p.price().compareTo(new BigDecimal("20000")) > 0)
+                    .map(Product::name)
+                    .toList();
+            System.out.println("names: " + names);
+            System.out.println(items.size());
+
+            items.stream()
+                    .sorted(Comparator.comparing(Product::price).reversed())
+                    .map(Product::name)
+                    .forEach(System.out::println);
+
+            BigDecimal stockValue = items.stream()
+                    .map(p -> p.price().multiply(BigDecimal.valueOf(p.quantity())))
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            System.out.println(stockValue);
+
+            System.out.println(items.stream().filter(p -> p.quantity() > 100).count());
+            Optional<Product> found = items.stream().filter(p -> p.id() == 99).findFirst();
+            System.out.println(found.isPresent());
+            System.out.println(found.map(Product::name).orElse("none"));
+
             Product p1 = new Product(1, "Rice 50kg", new BigDecimal("85000.00"), 40);
             Product p2 = new Product(1, "Rice 50kg", new BigDecimal("85000.00"), 40);
 //            Product p3 = new Product(2, "Beans 10kg", new BigDecimal("10000.00"), 15);
@@ -92,6 +133,155 @@ public class Main {
             products.deleteById(1);
             System.out.println(products.findAll().size());
             System.out.println(products.findById(1));
+//            //exception preeminence
+//            try {
+//                System.out.println("opening");
+//                int x = 10 / 0;
+//                System.out.println("never printed");
+//            } catch (ArithmeticException e) {
+//                System.out.println("caught");
+//            } finally {
+//                System.out.println("always runs");
+//            }
 
+            ProductService productService = new ProductService(products);
+            System.out.println(productService.getProduct(2).name());
+            try {
+                productService.getProduct(99);
+            } catch (ProductNotFoundException e) {
+                System.out.println("Handled: " + e.getMessage());
+            }
+
+            try {
+                Files.readAllLines(Path.of("missing.txt"));
+            } catch (java.io.IOException e) {
+                System.out.println("Could not read file: " + e.getMessage());
+            }
+
+            try (FakeConnection c = new FakeConnection()) {
+                c.query(false);
+            }
+            try (FakeConnection c = new FakeConnection()) {
+                c.query(true);
+            } catch (IllegalStateException e) {
+                System.out.println("handled: " + e.getMessage());
+            }
+
+            System.out.println("for grouping and total");
+
+            List<InvoiceLine> lines = Arrays.asList(
+                    new InvoiceLine("INV-0001", "Rice 50kg", 1, new BigDecimal("85000.00")),
+                    new InvoiceLine("INV-0001", "Cooking Oil 5L", 2, new BigDecimal("12500.00")),
+                    new InvoiceLine("INV-0002", "Laptop Bag", 1, new BigDecimal("15000.00")),
+                    new InvoiceLine("INV-0002", "Office Chair", 1, new BigDecimal("45000.00")),
+                    new InvoiceLine("INV-0003", "USB Flash Drive 64GB", 3, new BigDecimal("6500.00")));
+
+            Map<String, BigDecimal> totals = lines.stream().collect(Collectors.groupingBy(
+                    InvoiceLine::invoiceNo,
+                    TreeMap::new,
+                    Collectors.reducing(BigDecimal.ZERO, InvoiceLine::lineTotal, BigDecimal::add)));
+            System.out.println(totals);
+
+            Map<String, Long> counts = lines.stream().collect(Collectors.groupingBy(
+                    InvoiceLine::invoiceNo, TreeMap::new, Collectors.counting()));
+            System.out.println(counts);
+
+            BigDecimal grand = totals.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add);
+            System.out.println(grand);
+
+            //total above 50000
+            Map<String, BigDecimal> totalsAbove50000 = lines.stream().collect(Collectors.groupingBy(
+                    InvoiceLine::invoiceNo,
+                    TreeMap::new,
+                    Collectors.reducing(BigDecimal.ZERO, InvoiceLine::lineTotal, BigDecimal::add)));
+
+            totalsAbove50000.entrySet().removeIf(entry ->
+                    entry.getValue().compareTo(new BigDecimal("50000")) <= 0);
+
+            System.out.println("totalAbove50000: " + totalsAbove50000);
+
+            miniTest();
         }
+
+    static void miniTest(){
+        InMemoryProductRepository repo = new InMemoryProductRepository();
+        repo.save(new Product(1, "Rice 50kg", new BigDecimal("85000.00"), 40));
+        repo.save(new Product(2, "Cooking Oil", new BigDecimal("12500.00"), 120));
+        repo.save(new Product(3, "Laptop Bag", new BigDecimal("15000.00"), 25));
+        repo.save(new Product(4, "USB Flash Drive 65GB", new BigDecimal("6500.00"), 200));
+        repo.save(new Product(5, "Office Chair", new BigDecimal("45000.00"), 15));
+
+        StockService stock = new StockService(repo);
+        stock.remove(1, 10);
+        System.out.println(repo.findById(1).quantity());
+        try {
+            stock.remove(1, 50);
+        } catch (InsufficientStockException inse) {
+            System.out.println(inse.getMessage());
+        }
+
+        try {
+            stock.remove(99, 1);
+        } catch (ProductNotFoundException pnfe) {
+            System.out.println(pnfe.getMessage());
+        }
+
+        try {
+            stock.remove(2, 0);
+        } catch (IllegalArgumentException iae) {
+            System.out.println(iae.getMessage());
+        }
+        //check for product quantity > 30 and join their names
+        String highProducts = repo.findAll().stream()
+                .filter(p -> p.quantity() > 30)
+                .sorted(Comparator.comparingInt(Product::quantity))
+                .map(Product::name)
+                .collect(Collectors.joining(", "));
+        System.out.println(highProducts);
+
+        //check for product quantity < 10 and join their names (added task)
+        String lowProduct = repo.findAll().stream()
+                .filter(p -> p.quantity() < 10)
+                .sorted(Comparator.comparingInt(Product::quantity))
+                .map(Product::name)
+                .collect(Collectors.joining(", "));
+        System.out.println(lowProduct);
+
+        //check total stock values(price*quantity and then sum all)
+        BigDecimal totalStockValue = repo.findAll().stream()
+                .map(p -> p.price().multiply(BigDecimal.valueOf(p.quantity())))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        System.out.println("Total stock value: " + totalStockValue);
+
+        //cheapest product (added task)
+        String productCheap = repo.findAll().stream()
+                .min(Comparator.comparing(Product::price))
+                .map(Product::name)
+                .orElse("none");
+        System.out.println(productCheap);
+
+        //most costly product (added exercise)
+        String productCost = repo.findAll().stream()
+                .max(Comparator.comparing(Product::price))
+                .map(Product::name)
+                .orElse("none");
+        System.out.println(productCost);
+
+        //highest stock(added exercise)
+        String productStockHigh = repo.findAll().stream()
+                .max(Comparator.comparing(Product::quantity))
+                .map(Product::name)
+                .orElse("none");
+        System.out.println(productStockHigh);
+
+        //total number of product(added task)
+        long productTotal = repo.findAll().size();
+        System.out.println("Total number of products: " + productTotal);
+
+        //total stock quantity(added task)
+        int totalQuantity = repo.findAll().stream()
+                .mapToInt(Product::quantity)
+                .sum();
+        System.out.println("Total stock quantity: " + totalQuantity);
+    }
     }
