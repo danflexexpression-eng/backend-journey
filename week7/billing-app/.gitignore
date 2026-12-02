@@ -35,9 +35,12 @@ build/
 ### VS Code ###
 .vscode/
 
+src/main/resources/db.properties
+
 ### Mac OS ###
 .DS_Store
 .idea/
 target/
 out/
 *.iml
+
