@@ -2,205 +2,213 @@ package com.example.billing.ui;
 import com.example.billing.dao.*;
 import com.example.billing.model.*;
 import com.example.billing.service.*;
-import jdk.jshell.execution.StreamingExecutionControl;
-
 import java.math.BigDecimal;
-import java.nio.file.Files;
-import java.nio.file.Path;
+import java.sql.*;
 import java.util.*;
-import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 public class Main {
-        public static void main(String[] args) {
-            List<Product> items = List.of(
-                    new Product(1, "Rice 50kg", new BigDecimal("85000.00"), 40),
-                    new Product(2, "Cooking Oil 5L", new BigDecimal("12500.00"), 120),
-                    new Product(3, "Laptop Bag", new BigDecimal("15000.00"), 25),
-                    new Product(4, "USB Flash Drive 64GB", new BigDecimal("6500.00"), 200),
-                    new Product(5, "Office Chair", new BigDecimal("45000.00"), 15));
-
-            Predicate<Product> expensive = p -> p.price().compareTo(new BigDecimal("20000")) > 0;
-            System.out.println(expensive.test(items.get(0)));
-            System.out.println(expensive.test(items.get(3)));
-
-            Discount tenPercent = price -> price.multiply(new BigDecimal("0.90"));
-            System.out.println("Discount: " + tenPercent.apply(new BigDecimal("1000.00")));
-
-            List<String> names = items.stream()
-                    .filter(p -> p.price().compareTo(new BigDecimal("20000")) > 0)
-                    .map(Product::name)
-                    .toList();
-            System.out.println("names: " + names);
-            System.out.println(items.size());
-
-            items.stream()
-                    .sorted(Comparator.comparing(Product::price).reversed())
-                    .map(Product::name)
-                    .forEach(System.out::println);
-
-            BigDecimal stockValue = items.stream()
-                    .map(p -> p.price().multiply(BigDecimal.valueOf(p.quantity())))
-                    .reduce(BigDecimal.ZERO, BigDecimal::add);
-            System.out.println(stockValue);
-
-            System.out.println(items.stream().filter(p -> p.quantity() > 100).count());
-            Optional<Product> found = items.stream().filter(p -> p.id() == 99).findFirst();
-            System.out.println(found.isPresent());
-            System.out.println(found.map(Product::name).orElse("none"));
-
-            Product p1 = new Product(1, "Rice 50kg", new BigDecimal("85000.00"), 40);
-            Product p2 = new Product(1, "Rice 50kg", new BigDecimal("85000.00"), 40);
-//            Product p3 = new Product(2, "Beans 10kg", new BigDecimal("10000.00"), 15);
-//            System.out.println(p3);
-            System.out.println(p1);
-            System.out.println(p1.equals(p2));
-            System.out.println(p1 == p2);
-            System.out.println(p1.name());
-            Set<Product> set = new HashSet<>();
-            set.add(p1);
-            set.add(p2);
-            System.out.println(set.size());
-
-//            //comparing big-decimal and decimal
-//            System.out.println(0.1 + 0.2);
-//            System.out.println(new BigDecimal("0.1").add(new BigDecimal("0.2")));
-
-            List<PaymentMethod> methods = List.of(new CashPayment(), new TransferPayment(), new CardPayment(), new MobileMoneyPayment());
-            BigDecimal amount = new BigDecimal("10000.00");
-            for (PaymentMethod m : methods) {
-                System.out.println(m.label() + " fee: " + m.fee(amount));
-            }
-            System.out.println(" ");
-            //using payment service
-            PaymentService service = new PaymentService(
-                    List.of(new CashPayment(), new TransferPayment(), new CardPayment(), new MobileMoneyPayment()));
-            BigDecimal newAmount = new BigDecimal("10000.00");
-            System.out.println("Total + (Card fee):" + service.totalToPay("card", newAmount ));
-            System.out.println("Total + (Cash fee):" + service.totalToPay("cash", newAmount ));
-            System.out.println("Total + (Transfer fee):" + service.totalToPay("transfer", newAmount ));
-            System.out.println("Total + (mobile fee):" + service.totalToPay("mobile", newAmount ));
-
-            List<Customer> customers = new ArrayList<>();
-            customers.add(new Customer(1, "Amina", "Bello", "amina@example.com"));
-            customers.add(new Customer(2, "Chidi", "Okafor", "chidi@example.com"));
-            customers.add(new Customer(3, "Ngozi", "Eze", "ngozi@example.com"));
-            customers.add(new Customer(1, "Amina", "Bello", "amina@example.com"));
-            System.out.println(customers.size());
-            for (Customer c : customers) {
-                System.out.println(c);
-            }
-
-            Set<Customer> unique = new HashSet<>(customers);
-            System.out.println(unique.size());
-
-            Map<Integer, Customer> byId = new HashMap<>();
-            for (Customer c : customers) {
-                byId.put(c.getId(), c);
-            }
-            System.out.println(byId.size());
-            System.out.println(byId.get(2));
-//            System.out.println(byId.get(99)); //no customer with id(99)
-
-//            List<String> names = List.of("A", "B");
-//            names.add("C");//immutable list can not be added
-
-            Repository<Customer, Integer> repo = new InMemoryCustomerRepository();
-            repo.save(new Customer(1, "Amina", "Bello", "amina@example.com"));
-            repo.save(new Customer(2, "Chidi", "Okafor", "chidi@example.com"));
-            repo.save(new Customer(1, "Amina", "Bello-Adeyemi", "amina@example.com"));
-            System.out.println(repo.findAll().size());
-            System.out.println(repo.findById(1));
-            System.out.println(repo.findById(99));
-            repo.deleteById(2);
-            System.out.println(repo.findAll().size());
-
-            List<Customer> all = repo.findAll();
-            all.clear();
-            System.out.println(repo.findAll().size());
-
-            InMemoryCustomerRepository concrete = new InMemoryCustomerRepository();
-            concrete.save(new Customer(1, "Amina", "Bello", "amina@example.com"));
-            concrete.save(new Customer(2, "Chidi", "Okafor", "chidi@example.com"));
-            concrete.liveView().clear();
-            System.out.println(concrete.findAll().size());
-
-            Repository<Product, Integer> products = new InMemoryProductRepository();
-            products.save(new Product(1, "Rice 50kg", new BigDecimal("85000.00"), 40));
-            products.save(new Product(2, "Cooking Oil 5L", new BigDecimal("12500.00"), 120));
-            System.out.println(products.findAll().size());
-            System.out.println(products.findById(1).name());
-            products.deleteById(1);
-            System.out.println(products.findAll().size());
-            System.out.println(products.findById(1));
+        public static void main(String[] args){
+//            List<Product> items = List.of(
+//                    new Product(1, "Rice 50kg", new BigDecimal("85000.00"), 40),
+//                    new Product(2, "Cooking Oil 5L", new BigDecimal("12500.00"), 120),
+//                    new Product(3, "Laptop Bag", new BigDecimal("15000.00"), 25),
+//                    new Product(4, "USB Flash Drive 64GB", new BigDecimal("6500.00"), 200),
+//                    new Product(5, "Office Chair", new BigDecimal("45000.00"), 15));
+//
+//            Predicate<Product> expensive = p -> p.price().compareTo(new BigDecimal("20000")) > 0;
+//            System.out.println(expensive.test(items.get(0)));
+//            System.out.println(expensive.test(items.get(3)));
+//
+//            Discount tenPercent = price -> price.multiply(new BigDecimal("0.90"));
+//            System.out.println("Discount: " + tenPercent.apply(new BigDecimal("1000.00")));
+//
+//            List<String> names = items.stream()
+//                    .filter(p -> p.price().compareTo(new BigDecimal("20000")) > 0)
+//                    .map(Product::name)
+//                    .toList();
+//            System.out.println("names: " + names);
+//            System.out.println(items.size());
+//
+//            items.stream()
+//                    .sorted(Comparator.comparing(Product::price).reversed())
+//                    .map(Product::name)
+//                    .forEach(System.out::println);
+//
+//            BigDecimal stockValue = items.stream()
+//                    .map(p -> p.price().multiply(BigDecimal.valueOf(p.quantity())))
+//                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+//            System.out.println(stockValue);
+//
+//            System.out.println(items.stream().filter(p -> p.quantity() > 100).count());
+//            Optional<Product> found = items.stream().filter(p -> p.id() == 99).findFirst();
+//            System.out.println(found.isPresent());
+//            System.out.println(found.map(Product::name).orElse("none"));
+//
+//            Product p1 = new Product(1, "Rice 50kg", new BigDecimal("85000.00"), 40);
+//            Product p2 = new Product(1, "Rice 50kg", new BigDecimal("85000.00"), 40);
+////            Product p3 = new Product(2, "Beans 10kg", new BigDecimal("10000.00"), 15);
+////            System.out.println(p3);
+//            System.out.println(p1);
+//            System.out.println(p1.equals(p2));
+//            System.out.println(p1 == p2);
+//            System.out.println(p1.name());
+//            Set<Product> set = new HashSet<>();
+//            set.add(p1);
+//            set.add(p2);
+//            System.out.println(set.size());
+//
+////            //comparing big-decimal and decimal
+////            System.out.println(0.1 + 0.2);
+////            System.out.println(new BigDecimal("0.1").add(new BigDecimal("0.2")));
+//
+//            List<PaymentMethod> methods = List.of(new CashPayment(), new TransferPayment(), new CardPayment(), new MobileMoneyPayment());
+//            BigDecimal amount = new BigDecimal("10000.00");
+//            for (PaymentMethod m : methods) {
+//                System.out.println(m.label() + " fee: " + m.fee(amount));
+//            }
+//            System.out.println(" ");
+//            //using payment service
+//            PaymentService service = new PaymentService(
+//                    List.of(new CashPayment(), new TransferPayment(), new CardPayment(), new MobileMoneyPayment()));
+//            BigDecimal newAmount = new BigDecimal("10000.00");
+//            System.out.println("Total + (Card fee):" + service.totalToPay("card", newAmount ));
+//            System.out.println("Total + (Cash fee):" + service.totalToPay("cash", newAmount ));
+//            System.out.println("Total + (Transfer fee):" + service.totalToPay("transfer", newAmount ));
+//            System.out.println("Total + (mobile fee):" + service.totalToPay("mobile", newAmount ));
+//
+//            List<Customer> customers = new ArrayList<>();
+//            customers.add(new Customer(1, "Amina", "Bello", "amina@example.com"));
+//            customers.add(new Customer(2, "Chidi", "Okafor", "chidi@example.com"));
+//            customers.add(new Customer(3, "Ngozi", "Eze", "ngozi@example.com"));
+//            customers.add(new Customer(1, "Amina", "Bello", "amina@example.com"));
+//            System.out.println(customers.size());
+//            for (Customer c : customers) {
+//                System.out.println(c);
+//            }
+//
+//            Set<Customer> unique = new HashSet<>(customers);
+//            System.out.println(unique.size());
+//
+//            Map<Integer, Customer> byId = new HashMap<>();
+//            for (Customer c : customers) {
+//                byId.put(c.getId(), c);
+//            }
+//            System.out.println(byId.size());
+//            System.out.println(byId.get(2));
+////            System.out.println(byId.get(99)); //no customer with id(99)
+//
+////            List<String> names = List.of("A", "B");
+////            names.add("C");//immutable list can not be added
+//
+//            Repository<Customer, Integer> repo = new InMemoryCustomerRepository();
+//            repo.save(new Customer(1, "Amina", "Bello", "amina@example.com"));
+//            repo.save(new Customer(2, "Chidi", "Okafor", "chidi@example.com"));
+//            repo.save(new Customer(1, "Amina", "Bello-Adeyemi", "amina@example.com"));
+//            System.out.println(repo.findAll().size());
+//            System.out.println(repo.findById(1));
+//            System.out.println(repo.findById(99));
+//            repo.deleteById(2);
+//            System.out.println(repo.findAll().size());
+//
+//            List<Customer> all = repo.findAll();
+//            all.clear();
+//            System.out.println(repo.findAll().size());
+//
+//            InMemoryCustomerRepository concrete = new InMemoryCustomerRepository();
+//            concrete.save(new Customer(1, "Amina", "Bello", "amina@example.com"));
+//            concrete.save(new Customer(2, "Chidi", "Okafor", "chidi@example.com"));
+//            concrete.liveView().clear();
+//            System.out.println(concrete.findAll().size());
+//
+//            Repository<Product, Integer> products = new InMemoryProductRepository();
+//            products.save(new Product(1, "Rice 50kg", new BigDecimal("85000.00"), 40));
+//            products.save(new Product(2, "Cooking Oil 5L", new BigDecimal("12500.00"), 120));
+//            System.out.println(products.findAll().size());
+//            System.out.println(products.findById(1).name());
+//            products.deleteById(1);
+//            System.out.println(products.findAll().size());
+//            System.out.println(products.findById(1));
 //            //exception preeminence
 //            try {
 //                System.out.println("opening");
-//                int x = 10 / 0;
+//                double x = 10;
+//                double y = 0;
+//                double z = x/y;
 //                System.out.println("never printed");
 //            } catch (ArithmeticException e) {
 //                System.out.println("caught");
 //            } finally {
 //                System.out.println("always runs");
 //            }
-
-            ProductService productService = new ProductService(products);
-            System.out.println(productService.getProduct(2).name());
-            try {
-                productService.getProduct(99);
-            } catch (ProductNotFoundException e) {
-                System.out.println("Handled: " + e.getMessage());
-            }
-
-            try {
-                Files.readAllLines(Path.of("missing.txt"));
-            } catch (java.io.IOException e) {
-                System.out.println("Could not read file: " + e.getMessage());
-            }
-
-            try (FakeConnection c = new FakeConnection()) {
-                c.query(false);
-            }
-            try (FakeConnection c = new FakeConnection()) {
-                c.query(true);
-            } catch (IllegalStateException e) {
-                System.out.println("handled: " + e.getMessage());
-            }
-
-            System.out.println("for grouping and total");
-
-            List<InvoiceLine> lines = Arrays.asList(
-                    new InvoiceLine("INV-0001", "Rice 50kg", 1, new BigDecimal("85000.00")),
-                    new InvoiceLine("INV-0001", "Cooking Oil 5L", 2, new BigDecimal("12500.00")),
-                    new InvoiceLine("INV-0002", "Laptop Bag", 1, new BigDecimal("15000.00")),
-                    new InvoiceLine("INV-0002", "Office Chair", 1, new BigDecimal("45000.00")),
-                    new InvoiceLine("INV-0003", "USB Flash Drive 64GB", 3, new BigDecimal("6500.00")));
-
-            Map<String, BigDecimal> totals = lines.stream().collect(Collectors.groupingBy(
-                    InvoiceLine::invoiceNo,
-                    TreeMap::new,
-                    Collectors.reducing(BigDecimal.ZERO, InvoiceLine::lineTotal, BigDecimal::add)));
-            System.out.println(totals);
-
-            Map<String, Long> counts = lines.stream().collect(Collectors.groupingBy(
-                    InvoiceLine::invoiceNo, TreeMap::new, Collectors.counting()));
-            System.out.println(counts);
-
-            BigDecimal grand = totals.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add);
-            System.out.println(grand);
-
-            //total above 50000
-            Map<String, BigDecimal> totalsAbove50000 = lines.stream().collect(Collectors.groupingBy(
-                    InvoiceLine::invoiceNo,
-                    TreeMap::new,
-                    Collectors.reducing(BigDecimal.ZERO, InvoiceLine::lineTotal, BigDecimal::add)));
-
-            totalsAbove50000.entrySet().removeIf(entry ->
-                    entry.getValue().compareTo(new BigDecimal("50000")) <= 0);
-
-            System.out.println("totalAbove50000: " + totalsAbove50000);
+//
+//            ProductService productService = new ProductService(products);
+//            System.out.println(productService.getProduct(2).name());
+//            try {
+//                productService.getProduct(99);
+//            } catch (ProductNotFoundException e) {
+//                System.out.println("Handled: " + e.getMessage());
+//            }
+//
+//            try {
+//                Files.readAllLines(Path.of("missing.txt"));
+//            } catch (java.io.IOException e) {
+//                System.out.println("Could not read file: " + e.getMessage());
+//            }
+//
+//            try (FakeConnection c = new FakeConnection()) {
+//                c.query(false);
+//            }
+//            try (FakeConnection c = new FakeConnection()) {
+//                c.query(true);
+//            } catch (IllegalStateException e) {
+//                System.out.println("handled: " + e.getMessage());
+//            }
+//
+//            System.out.println("for grouping and total");
+//
+//            List<InvoiceLine> lines = Arrays.asList(
+//                    new InvoiceLine("INV-0001", "Rice 50kg", 1, new BigDecimal("85000.00")),
+//                    new InvoiceLine("INV-0001", "Cooking Oil 5L", 2, new BigDecimal("12500.00")),
+//                    new InvoiceLine("INV-0002", "Laptop Bag", 1, new BigDecimal("15000.00")),
+//                    new InvoiceLine("INV-0002", "Office Chair", 1, new BigDecimal("45000.00")),
+//                    new InvoiceLine("INV-0003", "USB Flash Drive 64GB", 3, new BigDecimal("6500.00")));
+//
+//            Map<String, BigDecimal> totals = lines.stream().collect(Collectors.groupingBy(
+//                    InvoiceLine::invoiceNo,
+//                    TreeMap::new,
+//                    Collectors.reducing(BigDecimal.ZERO, InvoiceLine::lineTotal, BigDecimal::add)));
+//            System.out.println(totals);
+//
+//            Map<String, Long> counts = lines.stream().collect(Collectors.groupingBy(
+//                    InvoiceLine::invoiceNo, TreeMap::new, Collectors.counting()));
+//            System.out.println(counts);
+//
+//            BigDecimal grand = totals.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add);
+//            System.out.println(grand);
+//
+//            //total above 50000
+//            Map<String, BigDecimal> totalsAbove50000 = lines.stream().collect(Collectors.groupingBy(
+//                    InvoiceLine::invoiceNo,
+//                    TreeMap::new,
+//                    Collectors.reducing(BigDecimal.ZERO, InvoiceLine::lineTotal, BigDecimal::add)));
+//
+//            totalsAbove50000.entrySet().removeIf(entry ->
+//                    entry.getValue().compareTo(new BigDecimal("50000")) <= 0);
+//
+//            System.out.println("totalAbove50000: " + totalsAbove50000);
 
             miniTest();
+
+            dbTest();
+
+            schemaTest();
+
+            getCustomers();
+
+            getProducts();
+
+            repoTest();
         }
 
     static void miniTest(){
@@ -284,4 +292,107 @@ public class Main {
                 .sum();
         System.out.println("Total stock quantity: " + totalQuantity);
     }
+
+    private static void dbTest() {
+        try (Connection c = Db.connect()) {
+            System.out.println("Connected: " + !c.isClosed());
+            System.out.println(c.getMetaData().getDatabaseProductName()
+                    + " " + c.getMetaData().getDatabaseProductVersion());
+        } catch (SQLException e) {
+            System.out.println("DB error: " + e.getMessage()
+                    + " (state " + e.getSQLState() + ")");
+        }
+    }
+
+    static void schemaTest() {
+        String sql = "SELECT COUNT(*) FROM customers_shop";
+
+        try (Connection c = Db.connect();
+             PreparedStatement ps = c.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+
+            rs.next();
+            System.out.println("customers: " + rs.getInt(1));
+
+        } catch (SQLException e) {
+            System.out.println("DB error: " + e.getMessage()
+                    + " (state " + e.getSQLState() + ")");
+        }
+    }
+
+    static void getCustomers() {
+        String sql = "SELECT id, customer_code, first_name, last_name, email, phone_number ,city "
+                + "FROM customers_shop";
+
+        try (Connection c = Db.connect();
+             PreparedStatement ps = c.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+
+            while (rs.next()) {
+                int id = rs.getInt("id");
+                String code = rs.getString("customer_code");
+                String firstName = rs.getString("first_name");
+                String lastName = rs.getString("last_name");
+                String email = rs.getString("email");
+                String phone_number = rs.getString("phone_number");
+                String city = rs.getString("city");
+
+                System.out.println("ID: " + id);
+                System.out.println("Code: " + code);
+                System.out.println("Name: " + firstName + " " + lastName);
+                System.out.println("Email: " + email);
+                System.out.println("City: " + city);
+                System.out.println("PhoneNumber: " + (phone_number == null ? "no phone number" : phone_number));
+                System.out.println("-------------------------");
+            }
+
+        } catch (SQLException e) {
+            System.out.println("DB error: " + e.getMessage()
+                    + " (state " + e.getSQLState() + ")");
+        }
+    }
+
+    static void getProducts() {
+        String sql = "SELECT id, product_code, name, price, category_id, description, quantity "
+                + "FROM products_shop ORDER BY id";
+
+        try (Connection c = Db.connect();
+             PreparedStatement ps = c.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+
+            while (rs.next()) {
+                int id = rs.getInt("id");
+                String code = rs.getString("product_code");
+                String name = rs.getString("name");
+                BigDecimal price = rs.getBigDecimal("price");
+                int categoryId = rs.getInt("category_id");
+                String description = rs.getString("description");
+                int quantity = rs.getInt("quantity");
+
+                System.out.println("ID: " + id);
+                System.out.println("Code: " + code);
+                System.out.println("Name: " + name);
+                System.out.println("Price: " + price);
+                System.out.println("Category: " + categoryId);
+                System.out.println("Description: " + (description == null ? "none" : description));
+                System.out.println("Quantity: " + quantity);
+                System.out.println("-------------------------");
+            }
+        } catch (SQLException e) {
+            System.out.println("DB error: " + e.getMessage()
+                    + " (state " + e.getSQLState() + ")");
+        }
+    }
+
+    static void repoTest() {
+        JdbcProductRepository repo = new JdbcProductRepository();
+        List<Product> all = repo.findAll();
+        System.out.println(all.size());
+        all.forEach(System.out::println);
+        BigDecimal value = all.stream()
+                .map(p -> p.price().multiply(BigDecimal.valueOf(p.quantity())))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        System.out.println("Total stock cost: "+value);
+    }
+
     }
