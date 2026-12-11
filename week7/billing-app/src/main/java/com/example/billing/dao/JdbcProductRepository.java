@@ -8,6 +8,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 public class JdbcProductRepository {
 
@@ -34,5 +35,39 @@ public class JdbcProductRepository {
                 rs.getString("name"),
                 rs.getBigDecimal("price"),
                 rs.getInt("quantity"));
+    }
+
+
+    public Optional<Product> findById(int id) {
+
+        String sql = "SELECT id, name, price, quantity "
+                + "FROM products_shop WHERE id = ?";
+
+        try (Connection c = Db.connect();
+             PreparedStatement ps = c.prepareStatement(sql)) {
+
+            ps.setInt(1, id);
+
+            try (ResultSet rs = ps.executeQuery()) {
+
+                if (rs.next()) {
+
+                    Product product = new Product(
+                            rs.getInt("id"),
+                            rs.getString("name"),
+                            rs.getBigDecimal("price"),
+                            rs.getInt("quantity")
+                    );
+
+                    return Optional.of(product);
+                }
+
+                return Optional.empty();
+
+            }
+
+        } catch (SQLException e) {
+            throw new DataAccessException("Could not find product", e);
+        }
     }
 }

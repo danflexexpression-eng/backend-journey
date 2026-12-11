@@ -198,17 +198,28 @@ public class Main {
 //
 //            System.out.println("totalAbove50000: " + totalsAbove50000);
 
-            miniTest();
+//            miniTest();
+//
+//            dbTest();
+//
+//            schemaTest();
+//
+//            getCustomers();
+//
+//            getProducts();
+//
+//            repoTest();
 
-            dbTest();
+//            findByIdTest();
 
-            schemaTest();
+//            findCustomerSafe("ngozi@example.com");
+//            findCustomerSafe("nobody@example.com");
+//            findCustomerSafe("x' OR '1'='1");
+//            findCustomerSafe("it's");
 
-            getCustomers();
+                categoryTest();
 
-            getProducts();
 
-            repoTest();
         }
 
     static void miniTest(){
@@ -395,4 +406,65 @@ public class Main {
         System.out.println("Total stock cost: "+value);
     }
 
+    static void findByIdTest() {
+
+        JdbcProductRepository repo = new JdbcProductRepository();
+
+        Optional<Product> product = repo.findById(2);
+
+        product.ifPresentOrElse(
+                System.out::println,
+                () -> System.out.println("Product not found")
+        );
+    }
+
+    //safe practise
+    static void findCustomerSafe(String email) {
+        String sql = "SELECT id, first_name, last_name, email FROM customers_shop WHERE email = ?";
+        try (Connection c = Db.connect();
+             PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setString(1, email);
+            try (ResultSet rs = ps.executeQuery()) {
+                int n = 0;
+                while (rs.next()) {
+                    n++;
+                    System.out.println(rs.getInt("id") + " | " + rs.getString("first_name")
+                            + " " + rs.getString("last_name") + " | " + rs.getString("email"));
+                }
+                System.out.println("rows: " + n);
+            }
+        } catch (SQLException e) {
+            System.out.println("DB error: " + e.getMessage() + " (state " + e.getSQLState() + ")");
+        }
+    }
+
+    static void categoryTest() {
+
+        JdbcCategoryRepository repo = new JdbcCategoryRepository();
+        Category created = repo.insert("PlumbingPumps");
+        System.out.println("Created: " + created); //inserted
+        try {
+            repo.insert("PlumbingPumps"); //duplicated
+        } catch (DataAccessException e) {
+            System.out.println("Duplicate category: " + e.getMessage());
+        }
+        System.out.println("Rename successful: "
+                + repo.rename(created.id(), "MasonryPowder"));
+
+        System.out.println("Find by ID: " + repo.findById(created.id()));
+        System.out.println("Total categories: " + repo.findAll().size());
+        System.out.println("First delete: " + repo.deleteById(created.id()));
+        System.out.println("Second delete: " + repo.deleteById(created.id()));
+        System.out.println("After deletion: "
+                + repo.findById(created.id())
+                .map(Category::name)
+                .orElse("none"));
+
+        try {
+            repo.deleteById(1);
+        } catch (DataAccessException e) {
+            System.out.println(e.getMessage());
+            System.out.println(e.getCause().getMessage());
+        }
+    }
     }
