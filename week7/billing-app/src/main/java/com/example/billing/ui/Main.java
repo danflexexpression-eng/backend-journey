@@ -6,6 +6,7 @@ import java.math.BigDecimal;
 import java.sql.*;
 import java.util.*;
 import java.util.stream.Collectors;
+import java.util.UUID;
 
 public class Main {
         public static void main(String[] args){
@@ -217,7 +218,9 @@ public class Main {
 //            findCustomerSafe("x' OR '1'='1");
 //            findCustomerSafe("it's");
 
-                categoryTest();
+//                categoryTest();
+
+            productRepoTest();
 
 
         }
@@ -410,7 +413,7 @@ public class Main {
 
         JdbcProductRepository repo = new JdbcProductRepository();
 
-        Optional<Product> product = repo.findById(2);
+        Optional<Product> product = Optional.ofNullable(repo.findById(2));
 
         product.ifPresentOrElse(
                 System.out::println,
@@ -441,30 +444,114 @@ public class Main {
     static void categoryTest() {
 
         JdbcCategoryRepository repo = new JdbcCategoryRepository();
-        Category created = repo.insert("PlumbingPumps");
-        System.out.println("Created: " + created); //inserted
+
+        // Generate a unique name for every test run
+        String testName = "Pump_" + UUID.randomUUID().toString().substring(0, 8);
+
+        Category created = null;
+
         try {
-            repo.insert("PlumbingPumps"); //duplicated
-        } catch (DataAccessException e) {
-            System.out.println("Duplicate category: " + e.getMessage());
+
+            // INSERT CATEGORY
+            created = repo.insert(testName);
+
+            System.out.println("Created: " + created);
+
+
+            // TEST DUPLICATE CATEGORY
+            try {
+                repo.insert(testName);
+
+            } catch (DataAccessException e) {
+                System.out.println("Duplicate test: " + e.getMessage());
+            }
+
+
+            // RENAME CATEGORY
+            String newName = "Masonry_" + UUID.randomUUID().toString().substring(0, 8);
+
+            System.out.println("Rename successful: "
+                    + repo.rename(created.id(), newName));
+
+
+            // FIND CATEGORY BY ID
+            System.out.println("Find by ID: "
+                    + repo.findById(created.id()));
+
+
+            // FIND ALL CATEGORIES
+            System.out.println("Total categories: "
+                    + repo.findAll().size());
+
+
+            // DELETE CATEGORY
+            System.out.println("First delete: "
+                    + repo.deleteById(created.id()));
+
+
+            // TRY DELETING SAME CATEGORY AGAIN
+            System.out.println("Second delete: "
+                    + repo.deleteById(created.id()));
+
+
+            // CONFIRM CATEGORY NO LONGER EXISTS
+            System.out.println("After deletion: "
+                    + repo.findById(created.id())
+                    .map(Category::name)
+                    .orElse("none"));
+
+        } finally {
+
+            // CLEAN UP IF THE TEST FAILS BEFORE DELETION
+            if (created != null) {
+
+                try {
+                    repo.deleteById(created.id());
+
+                } catch (DataAccessException e) {
+                    System.out.println("Test cleanup failed: "
+                            + e.getMessage());
+                }
+            }
         }
-        System.out.println("Rename successful: "
-                + repo.rename(created.id(), "MasonryPowder"));
+    }
 
-        System.out.println("Find by ID: " + repo.findById(created.id()));
-        System.out.println("Total categories: " + repo.findAll().size());
-        System.out.println("First delete: " + repo.deleteById(created.id()));
-        System.out.println("Second delete: " + repo.deleteById(created.id()));
-        System.out.println("After deletion: "
-                + repo.findById(created.id())
-                .map(Category::name)
-                .orElse("none"));
+    static void productRepoTest() {
+        JdbcProductRepository repo = new JdbcProductRepository();
+        Product p = repo.insert("T001", "Test Item", new BigDecimal("1000.00"), 1, null, 10);
+        System.out.println(p);
 
+        StockService stock = new StockService(repo);
+        stock.remove(p.id(), 3);
+        System.out.println(repo.findById(p.id()).quantity());
+        try {
+            stock.remove(p.id(), 50);
+        } catch (InsufficientStockException e) {
+            System.out.println(e.getMessage());
+        }
+
+        System.out.println(repo.decreaseStock(p.id(), 5));
+        System.out.println(repo.decreaseStock(p.id(), 5));
+        System.out.println(repo.findById(p.id()).quantity());
+
+        try {
+            repo.insert("T001", "Duplicate", new BigDecimal("10.00"), 1, null, 1);
+        } catch (IllegalArgumentException e) {
+            System.out.println(e.getMessage());
+        }
+        try {
+            repo.insert("T002", "Bad Category", new BigDecimal("10.00"), 999, null, 1);
+        } catch (IllegalArgumentException e) {
+            System.out.println(e.getMessage());
+        }
+
+        repo.deleteById(p.id());
+        System.out.println(repo.findById(p.id()));
         try {
             repo.deleteById(1);
-        } catch (DataAccessException e) {
+        } catch (IllegalStateException e) {
             System.out.println(e.getMessage());
-            System.out.println(e.getCause().getMessage());
         }
+        System.out.println(repo.findAll().size());
     }
     }

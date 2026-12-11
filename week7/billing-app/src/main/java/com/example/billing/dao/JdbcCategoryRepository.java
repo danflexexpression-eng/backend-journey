@@ -44,7 +44,10 @@ public class JdbcCategoryRepository {
                     throw new SQLException("Insert returned no generated ID");
                 }
 
-                return new Category(rs.getInt("id"), validName);
+                return new Category(
+                        rs.getInt("id"),
+                        validName
+                );
             }
 
         } catch (SQLException e) {
@@ -139,10 +142,20 @@ public class JdbcCategoryRepository {
     private String validateName(String name) {
 
         if (name == null || name.isBlank()) {
-            throw new IllegalArgumentException("Category name is required");
+            throw new IllegalArgumentException(
+                    "Category name is required"
+            );
         }
 
-        return name.trim();
+        String validName = name.trim();
+
+        if (validName.length() > 30) {
+            throw new IllegalArgumentException(
+                    "Category name cannot exceed 30 characters"
+            );
+        }
+
+        return validName;
     }
 
 
@@ -150,7 +163,9 @@ public class JdbcCategoryRepository {
     private void validateId(int id) {
 
         if (id <= 0) {
-            throw new IllegalArgumentException("Category ID must be positive");
+            throw new IllegalArgumentException(
+                    "Category ID must be positive"
+            );
         }
     }
 
@@ -174,26 +189,39 @@ public class JdbcCategoryRepository {
 
         if (state != null) {
 
-            if ("23505".equals(state)) {
-                reason = "A unique constraint was violated";
+            switch (state) {
 
-            } else if ("23503".equals(state)) {
-                reason = "A foreign key constraint was violated";
+                case "23505":
+                    reason = "Category name already exists or violates a unique constraint";
+                    break;
 
-            } else if ("23502".equals(state)) {
-                reason = "A required database value is missing";
+                case "23503":
+                    reason = "Operation blocked by a foreign key constraint. The category may be in use";
+                    break;
 
-            } else if ("23514".equals(state)) {
-                reason = "A database check constraint was violated";
+                case "23502":
+                    reason = "A required database value is missing";
+                    break;
 
-            } else if ("22001".equals(state)) {
-                reason = "A value exceeds the allowed database length";
+                case "23514":
+                    reason = "A database check constraint was violated";
+                    break;
 
-            } else if (state.startsWith("08")) {
-                reason = "Database connection failure";
+                case "22001":
+                    reason = "A value exceeds the allowed database length";
+                    break;
 
-            } else if (state.startsWith("42")) {
-                reason = "Database query or schema error";
+                default:
+
+                    if (state.startsWith("08")) {
+                        reason = "Database connection failure";
+
+                    } else if (state.startsWith("42")) {
+                        reason = "Database query or schema error";
+
+                    } else if (state.startsWith("22")) {
+                        reason = "Invalid data value supplied to the database";
+                    }
             }
         }
 
