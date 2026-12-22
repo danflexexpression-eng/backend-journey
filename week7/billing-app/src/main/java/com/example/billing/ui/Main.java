@@ -4,6 +4,7 @@ import com.example.billing.model.*;
 import com.example.billing.service.*;
 import java.math.BigDecimal;
 import java.sql.*;
+import java.time.LocalDate;
 import java.util.*;
 import java.util.stream.Collectors;
 import java.util.UUID;
@@ -220,7 +221,10 @@ public class Main {
 
 //                categoryTest();
 
-            productRepoTest();
+//            productRepoTest();
+
+//            customerTestRepo();
+            customerRepoTest();
 
 
         }
@@ -553,5 +557,125 @@ public class Main {
             System.out.println(e.getMessage());
         }
         System.out.println(repo.findAll().size());
+    }
+
+    static void customerRepoTest() {
+
+        JdbcCustomerRepository repo = new JdbcCustomerRepository();
+        Customer created = null;
+        Customer created2 = null;
+
+        try {
+
+            // CREATE CUSTOMER
+            try {
+                created = repo.insert(
+                        "C" + UUID.randomUUID().toString().substring(0, 6),
+                        "Daniel",
+                        "Okeke",
+                        "Ibadan",
+                        "Oyo",
+                        "12 Challenge Road",
+                        "+2348025567681",
+                        LocalDate.of(2000, 5, 12),
+                        "danielexample@gmail.com",
+                        ""
+                );
+
+                System.out.println("Customer created successfully:");
+                System.out.println(created);
+
+            } catch (IllegalArgumentException e) {
+                System.out.println("Customer creation failed: " + e.getMessage());
+
+            } catch (DataAccessException e) {
+                System.out.println("Database error: " + e.getMessage());
+            }
+
+            // ONLY CONTINUE IF CUSTOMER WAS CREATED
+            if (created != null) {
+
+                // DUPLICATE CUSTOMER TEST
+                System.out.println("\nDUPLICATE CUSTOMER TEST:");
+
+                try {
+                    created2 = repo.insert(
+                            "C" + UUID.randomUUID().toString().substring(0, 6),
+                            "Divine",
+                            "Okorie",
+                            "Lagos",
+                            "Lagos",
+                            "12 Challenge Road",
+                            "12345678901",
+                            LocalDate.of(1998, 7, 26),
+                            "another@example.com",
+                            "active"
+                    );
+
+                    System.out.println("Second customer created:");
+                    System.out.println(created2);
+
+                } catch (IllegalArgumentException e) {
+                    System.out.println("Duplicate rejected: " + e.getMessage());
+
+                } catch (DataAccessException e) {
+                    System.out.println("Database error: " + e.getMessage());
+                }
+
+                // FIND CUSTOMER BY ID
+                Customer find = repo.findById(created.getId());
+                System.out.println("\nFind by ID: " + find);
+
+                // FIND ALL CUSTOMERS
+                List<Customer> customers = repo.findAll();
+                System.out.println("\nTotal customers: " + customers);
+                System.out.println("\nTotal customers: " + customers.size());
+
+                // DELETE FIRST CUSTOMER
+                repo.deleteById(created.getId());
+                System.out.println("\nFirst customer deleted successfully.");
+
+                // DELETE SECOND CUSTOMER IF CREATED
+                if (created2 != null) {
+                    repo.deleteById(created2.getId());
+                    System.out.println("Second customer deleted successfully.");
+                }
+
+                // CONFIRM DELETION
+                System.out.println("\nCONFIRM DELETION:");
+
+                System.out.println("First customer: "
+                        + Objects.toString(repo.findById(created.getId()), "None"));
+
+                if (created2 != null) {
+                    System.out.println("Second customer: "
+                            + Objects.toString(repo.findById(created2.getId()), "None"));
+                }
+
+                created = null;
+                created2 = null;
+            }
+
+        } finally {
+
+            // CLEAN UP FIRST CUSTOMER
+            if (created != null) {
+                try {
+                    repo.deleteById(created.getId());
+
+                } catch (DataAccessException e) {
+                    System.out.println("First customer cleanup failed: " + e.getMessage());
+                }
+            }
+            // CLEAN UP SECOND CUSTOMER IF CREATED
+            if (created2 != null) {
+                try {
+                    repo.deleteById(created2.getId());
+
+                } catch (DataAccessException e) {
+                    System.out.println("Second customer cleanup failed: " + e.getMessage());
+                }
+            }
+        }
     }
     }
