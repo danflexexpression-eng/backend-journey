@@ -2,6 +2,7 @@ package com.example.billing.model;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Locale;
 import java.util.Objects;
 
 public class Customer {
@@ -19,7 +20,6 @@ public class Customer {
     private final LocalDateTime createdAt;
     private final String customerStatus;
 
-
     public Customer(
             int id,
             String customerCode,
@@ -34,52 +34,92 @@ public class Customer {
             LocalDateTime createdAt,
             String customerStatus) {
 
-        //input validation
-        if (firstName == null || firstName.isBlank()) {
-            throw new IllegalArgumentException("First name is required.");
-        }
-        if (lastName == null || lastName.isBlank()) {
-            throw new IllegalArgumentException("Last name is required.");
-        }
+        // NORMALIZE INPUTS BEFORE VALIDATION
+        customerCode = trimToNull(customerCode);
+        firstName = trimToNull(firstName);
+        lastName = trimToNull(lastName);
+        city = trimToNull(city);
+        state = trimToNull(state);
+        address = trimToNull(address);
+        phoneNumber = trimToNull(phoneNumber);
+        email = trimToNull(email);
+
+        // REQUIRED FIELD VALIDATION
+        require(customerCode, "Customer code");
+        require(firstName, "First name");
+        require(lastName, "Last name");
+        require(city, "City");
+        require(state, "State");
+        require(address, "Address");
+        require(email, "Email");
+
+        // NAME VALIDATION
         if (!firstName.matches("^\\p{L}[\\p{L} '-]*$")) {
-            throw new IllegalArgumentException("First name contains invalid characters.");
+            throw new IllegalArgumentException(
+                    "First name contains invalid characters.");
         }
 
         if (!lastName.matches("^\\p{L}[\\p{L} '-]*$")) {
-            throw new IllegalArgumentException("Last name contains invalid characters.");
+            throw new IllegalArgumentException(
+                    "Last name contains invalid characters.");
         }
-        if (customerCode == null || customerCode.isBlank()) {
-            throw new IllegalArgumentException("Customer code is required.");
-        }
-        if (email == null || email.isBlank()) {
-            throw new IllegalArgumentException("Email is required.");
-        }
-        if (!email.matches("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")) {
+
+        // EMAIL VALIDATION
+        if (!email.matches(
+                "^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")) {
             throw new IllegalArgumentException("Invalid email format.");
         }
-        if (phoneNumber != null && !phoneNumber.isBlank()) {
-            if (!phoneNumber.matches("^(0[789][01]\\d{8}|\\+234[789][01]\\d{8})$")) {
-                throw new IllegalArgumentException("Invalid Nigerian phone number.");
+
+        // PHONE NUMBER VALIDATION
+        if (phoneNumber != null) {
+            if (!phoneNumber.matches(
+                    "^(0[789][01]\\d{8}|\\+234[789][01]\\d{8})$")) {
+                throw new IllegalArgumentException(
+                        "Invalid Nigerian phone number.");
             }
         }
-        if (address == null || address.isBlank()) {
-            throw new IllegalArgumentException("Address is required.");
-        }
+
+        // ADDRESS VALIDATION
         if (!address.matches(".*[\\p{L}\\d].*")) {
-            throw new IllegalArgumentException("Address must contain at least one letter or number.");
+            throw new IllegalArgumentException(
+                    "Address must contain at least one letter or number.");
         }
-        if (city == null || city.isBlank()) {
-            throw new IllegalArgumentException("City is required.");
-        }
-        if (state == null || state.isBlank()) {
-            throw new IllegalArgumentException("State is required.");
-        }
+
+        // CITY AND STATE VALIDATION
         if (!city.matches("^\\p{L}[\\p{L} '-]*$")) {
-            throw new IllegalArgumentException("City contains invalid characters.");
+            throw new IllegalArgumentException(
+                    "City contains invalid characters.");
         }
+
         if (!state.matches("^\\p{L}[\\p{L} '-]*$")) {
-            throw new IllegalArgumentException("State contains invalid characters.");
+            throw new IllegalArgumentException(
+                    "State contains invalid characters.");
         }
+
+        // DATE OF BIRTH VALIDATION
+        LocalDate today = LocalDate.now();
+
+        if (dob != null && dob.isAfter(today)) {
+            throw new IllegalArgumentException(
+                    "Date of birth cannot be in the future.");
+        }
+
+        if (dob != null && dob.isAfter(today.minusYears(16))) {
+            throw new IllegalArgumentException(
+                    "Customer must be at least 16 years old.");
+        }
+
+        // CUSTOMER STATUS VALIDATION
+        String status = (customerStatus == null || customerStatus.isBlank())
+                ? "active"
+                : customerStatus.trim().toLowerCase(Locale.ROOT);
+
+        if (!status.equals("active") && !status.equals("inactive")) {
+            throw new IllegalArgumentException(
+                    "Invalid customer status. Allowed values are active and inactive.");
+        }
+
+        // FIELD ASSIGNMENTS
         this.id = id;
         this.customerCode = customerCode;
         this.firstName = firstName;
@@ -91,42 +131,68 @@ public class Customer {
         this.dob = dob;
         this.email = email;
         this.createdAt = createdAt;
-        this.customerStatus = (customerStatus == null || customerStatus.isBlank())
-                ? "active"
-                : customerStatus;
+        this.customerStatus = status;
+    }
+
+    // HELPER METHODS
+    private static String trimToNull(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        return value.trim();
+    }
+
+    private static void require(String value, String field) {
+        if (value == null) {
+            throw new IllegalArgumentException(field + " is required.");
+        }
     }
 
     // GETTERS
     public int getId() {
         return id;
     }
+
     public String getCustomerCode() {
         return customerCode;
     }
+
     public String getFirstName() {
         return firstName;
     }
+
     public String getLastName() {
         return lastName;
     }
+
     public String getCity() {
         return city;
     }
+
     public String getState() {
         return state;
     }
+
     public String getAddress() {
         return address;
     }
+
     public String getPhoneNumber() {
         return phoneNumber;
     }
+
     public LocalDate getDob() {
         return dob;
     }
+
     public String getEmail() {
         return email;
     }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
     public String getCustomerStatus() {
         return customerStatus;
     }
@@ -155,7 +221,9 @@ public class Customer {
     public boolean equals(Object o) {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
+
         Customer customer = (Customer) o;
+
         return id == customer.id
                 && Objects.equals(customerCode, customer.customerCode)
                 && Objects.equals(firstName, customer.firstName)

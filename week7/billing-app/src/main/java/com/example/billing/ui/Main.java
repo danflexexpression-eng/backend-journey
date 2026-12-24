@@ -570,16 +570,16 @@ public class Main {
             // CREATE CUSTOMER
             try {
                 created = repo.insert(
-                        "C" + UUID.randomUUID().toString().substring(0, 6),
+                        "CUS126",
                         "Daniel",
                         "Okeke",
                         "Ibadan",
                         "Oyo",
                         "12 Challenge Road",
-                        "+2348025567681",
-                        LocalDate.of(2000, 5, 12),
-                        "danielexample@gmail.com",
-                        ""
+                        "+2348025567691",
+                        LocalDate.of(2009, 5, 12),
+                        "danielexample14@gmail.com",
+                        "inactive"
                 );
 
                 System.out.println("Customer created successfully:");
@@ -600,15 +600,15 @@ public class Main {
 
                 try {
                     created2 = repo.insert(
-                            "C" + UUID.randomUUID().toString().substring(0, 6),
-                            "Divine",
-                            "Okorie",
-                            "Lagos",
-                            "Lagos",
+                            "CUS123",                  // Same customer code
+                            "Daniel",
+                            "Okeke",
+                            "Ibadan",
+                            "Oyo",
                             "12 Challenge Road",
-                            "12345678901",
-                            LocalDate.of(1998, 7, 26),
-                            "another@example.com",
+                            "+2348025567682",          // Different phone
+                            LocalDate.of(2009, 5, 12),
+                            "danielexample12@gmail.com",    // Different email
                             "active"
                     );
 
@@ -631,6 +631,84 @@ public class Main {
                 System.out.println("\nTotal customers: " + customers);
                 System.out.println("\nTotal customers: " + customers.size());
 
+//                // UPDATE CUSTOMER TESTS
+//                System.out.println("\nUPDATE CUSTOMER TESTS:");
+//
+//                // TEST 1: DUPLICATE PHONE NUMBER
+//                try {
+//                    Customer duplicatePhone = new Customer(
+//                            created.getId(),
+//                            created.getCustomerCode(),
+//                            created.getFirstName(),
+//                            created.getLastName(),
+//                            created.getCity(),
+//                            created.getState(),
+//                            created.getAddress(),
+//                            "08023456789", // Existing phone number (CUS1)
+//                            created.getDob(),
+//                            "daniel.updated@gmail.com",
+//                            created.getCreatedAt(),
+//                            created.getCustomerStatus()
+//                    );
+//
+//                    repo.save(duplicatePhone);
+//
+//                    System.out.println("Phone update successful.");
+//
+//                } catch (IllegalArgumentException e) {
+//                    System.out.println("Phone update rejected: " + e.getMessage());
+//                }
+//
+//
+//                // TEST 2: DUPLICATE EMAIL
+//                try {
+//                    Customer duplicateEmail = new Customer(
+//                            created.getId(),
+//                            created.getCustomerCode(),
+//                            created.getFirstName(),
+//                            created.getLastName(),
+//                            created.getCity(),
+//                            created.getState(),
+//                            created.getAddress(),
+//                            "+2348025567682",
+//                            created.getDob(),
+//                            "amina@example.com", // Existing email (CUS1)
+//                            created.getCreatedAt(),
+//                            created.getCustomerStatus()
+//                    );
+//
+//                    repo.save(duplicateEmail);
+//
+//                    System.out.println("Email update successful.");
+//
+//                } catch (IllegalArgumentException e) {
+//                    System.out.println("Email update rejected: " + e.getMessage());
+//                }
+//
+//
+//                // TEST 3: VALID UPDATE
+//                Customer updated = new Customer(
+//                        created.getId(),
+//                        created.getCustomerCode(),
+//                        created.getFirstName(),
+//                        created.getLastName(),
+//                        "Lagos",
+//                        "Lagos",
+//                        created.getAddress(),
+//                        "+2348025567682",
+//                        created.getDob(),
+//                        "daniel.updated@gmail.com",
+//                        created.getCreatedAt(),
+//                        created.getCustomerStatus()
+//                );
+//
+//                repo.save(updated);
+//
+//                created = repo.findById(created.getId());
+//
+//                System.out.println("\nCustomer updated successfully:");
+//                System.out.println(created);
+
                 // DELETE FIRST CUSTOMER
                 repo.deleteById(created.getId());
                 System.out.println("\nFirst customer deleted successfully.");
@@ -651,18 +729,15 @@ public class Main {
                     System.out.println("Second customer: "
                             + Objects.toString(repo.findById(created2.getId()), "None"));
                 }
-
                 created = null;
                 created2 = null;
             }
-
         } finally {
 
             // CLEAN UP FIRST CUSTOMER
             if (created != null) {
                 try {
                     repo.deleteById(created.getId());
-
                 } catch (DataAccessException e) {
                     System.out.println("First customer cleanup failed: " + e.getMessage());
                 }
@@ -671,7 +746,6 @@ public class Main {
             if (created2 != null) {
                 try {
                     repo.deleteById(created2.getId());
-
                 } catch (DataAccessException e) {
                     System.out.println("Second customer cleanup failed: " + e.getMessage());
                 }
